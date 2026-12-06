@@ -192,7 +192,10 @@ tbody tr:hover { background: #f7f9fc; }
   <a class="nav-link" data-nav-page="suppliers" href="{{ route('suppliers.index') }}"><span class="nav-icon">♧</span>Supplier Management</a>
   <a class="nav-link" data-nav-page="expiry" href="{{ route('expiry.index') }}"><span class="nav-icon">▦</span>Expiry Date Monitoring &amp; Reports</a>
   <div class="sidebar-bottom">
-    <a class="nav-link" href="{{ route('login') }}"><span class="nav-icon">↪</span>Logout</a>
+    <form method="POST" action="{{ route('logout') }}">
+      @csrf
+      <button type="submit" class="nav-link"><span class="nav-icon">↪</span>Logout</button>
+    </form>
   </div>
 </aside>
 <main class="main">
