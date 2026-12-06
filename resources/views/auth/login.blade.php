@@ -156,14 +156,15 @@ button, input { font: inherit; }
         <h1>Welcome back</h1>
         <p class="sub">Log in to the Koop FK inventory system</p>
 
-        <form id="loginForm" novalidate>
+        <form id="loginForm" method="POST" action="{{ route('login.attempt') }}" novalidate>
+          @csrf
           <div class="field">
             <label for="username">Username</label>
             <div class="input-wrap">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-              <input id="username" name="username" autocomplete="username" placeholder="Enter your username">
+              <input id="username" name="username" value="{{ old('username') }}" autocomplete="username" placeholder="Enter your username">
             </div>
-            <div class="error" id="userError"></div>
+            <div class="error" id="userError">@error('username'){{ $message }}@enderror</div>
           </div>
 
           <div class="field">
@@ -176,11 +177,11 @@ button, input { font: inherit; }
                 <svg id="eyeOff" class="hidden" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
               </button>
             </div>
-            <div class="error" id="pwError"></div>
+            <div class="error" id="pwError">@error('password'){{ $message }}@enderror</div>
           </div>
 
           <div class="row">
-            <label class="remember"><input type="checkbox" id="remember"> Remember me</label>
+            <label class="remember"><input type="checkbox" name="remember" id="remember"> Remember me</label>
             <a href="#" class="forgot">Forgot password?</a>
           </div>
 
@@ -196,19 +197,10 @@ button, input { font: inherit; }
 </div>
 <script>
 (function () {
-  var form = document.getElementById("loginForm");
-  var user = document.getElementById("username");
   var pw = document.getElementById("password");
-  var userError = document.getElementById("userError");
-  var pwError = document.getElementById("pwError");
   var eyeOn = document.getElementById("eyeOn");
   var eyeOff = document.getElementById("eyeOff");
   var toggle = document.getElementById("togglePw");
-
-  try {
-    var saved = localStorage.getItem("fk-koopRemember");
-    if (saved) { user.value = saved; document.getElementById("remember").checked = true; }
-  } catch (e) {}
 
   toggle.addEventListener("click", function () {
     var show = pw.type === "password";
@@ -216,29 +208,6 @@ button, input { font: inherit; }
     eyeOn.style.display = show ? "none" : "";
     eyeOff.style.display = show ? "" : "none";
     toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
-  });
-
-  function check(input, errorBox, message) {
-    var bad = !input.value.trim();
-    input.classList.toggle("invalid", bad);
-    errorBox.textContent = bad ? message : "";
-    return !bad;
-  }
-  user.addEventListener("input", function () { if (user.classList.contains("invalid")) check(user, userError, "Please enter your username."); });
-  pw.addEventListener("input", function () { if (pw.classList.contains("invalid")) check(pw, pwError, "Please enter your password."); });
-
-  form.addEventListener("submit", function (event) {
-    event.preventDefault();
-    var okUser = check(user, userError, "Please enter your username.");
-    var okPw = check(pw, pwError, "Please enter your password.");
-    if (!okUser) { user.focus(); return; }
-    if (!okPw) { pw.focus(); return; }
-    try {
-      sessionStorage.setItem("fk-koopUser", user.value.trim());
-      if (document.getElementById("remember").checked) localStorage.setItem("fk-koopRemember", user.value.trim());
-      else localStorage.removeItem("fk-koopRemember");
-    } catch (e) {}
-    window.location.href = "{{ route('dashboard') }}";
   });
 })();
 </script>
