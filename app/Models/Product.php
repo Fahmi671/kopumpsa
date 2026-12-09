@@ -14,6 +14,8 @@ class Product extends Model
 
     protected $primaryKey = 'product_id';
 
+    public const UNITS = ['bottle', 'packet', 'loaf', 'carton', 'tray', 'bag', 'tin', 'can', 'cup', 'pcs'];
+
     protected $fillable = [
         'category_id',
         'product_code',
@@ -46,5 +48,34 @@ class Product extends Model
     public function suppliers(): BelongsToMany
     {
         return $this->belongsToMany(Supplier::class, 'supplier_product', 'product_id', 'supplier_id', 'product_id', 'supplier_id');
+    }
+
+    /**
+     * The only place where the stock status rule is written.
+     * 0 = Out of Stock, 1 up to the minimum level = Low Stock, above the minimum level = In Stock.
+     */
+    public static function statusFor(int $quantity, int $minimumLevel): string
+    {
+        if ($quantity <= 0) {
+            return 'Out of Stock';
+        }
+
+        return $quantity <= $minimumLevel ? 'Low Stock' : 'In Stock';
+    }
+
+    /** Total quantity of all batches of this product. */
+    public function getStockQuantityAttribute(): int
+    {
+        if (array_key_exists('expiry_records_sum_quantity', $this->attributes)) {
+            return (int) $this->attributes['expiry_records_sum_quantity'];
+        }
+
+        return (int) $this->expiryRecords()->sum('quantity');
+    }
+
+    /** The status is calculated, so staff cannot type or change it. */
+    public function getStockStatusAttribute(): string
+    {
+        return self::statusFor($this->stock_quantity, (int) $this->minimum_stock_level);
     }
 }

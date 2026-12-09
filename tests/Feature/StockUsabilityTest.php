@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Product;
+use App\Models\StockMovement;
+use App\Models\User;
+use Database\Seeders\StockInventorySeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Usability (User Error Protection): TC-01 to TC-08 of section 5.1.2.
+ * TC-09 and TC-10 (search and filter) and the Confirm Deletion box are checked in the browser.
+ */
+class StockUsabilityTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(StockInventorySeeder::class);
+        $this->actingAs(User::where('username', 'staff')->first());
+    }
+
+    private function save($quantity)
+    {
+        $batch = Product::where('product_name', 'White Bread 400g')->first()->expiryRecords()->first();
+
+        return $this->postJson('/stock-movements', [
+            'expiry_id' => $batch->expiry_id,
+            'movement_type' => 'Stock In',
+            'quantity' => $quantity,
+            'movement_date' => now()->toDateString(),
+        ]);
+    }
+
+    public function test_tc01_empty_quantity_is_not_saved(): void
+    {
+        $count = StockMovement::count();
+
+        $this->save('')->assertStatus(422)->assertJsonPath('errors.quantity.0', 'Please enter the quantity.');
+
+        $this->assertSame($count, StockMovement::count());
+    }
+
+    public function test_tc02_negative_quantity_is_not_saved(): void
+    {
+        $count = StockMovement::count();
+
+        $this->save(-5)->assertStatus(422)->assertJsonPath('errors.quantity.0', 'Quantity must be more than 0.');
+
+        $this->assertSame($count, StockMovement::count());
+    }
+
+    public function test_tc03_zero_quantity_is_not_saved(): void
+    {
+        $count = StockMovement::count();
+
+        $this->save(0)->assertStatus(422)->assertJsonPath('errors.quantity.0', 'Quantity must be more than 0.');
+
+        $this->assertSame($count, StockMovement::count());
+    }
+
+    public function test_tc04_decimal_quantity_is_not_saved(): void
+    {
+        $count = StockMovement::count();
+
+        $this->save(2.5)->assertStatus(422)->assertJsonPath('errors.quantity.0', 'Quantity must be a whole number.');
+
+        $this->assertSame($count, StockMovement::count());
+    }
+
+    public function test_tc05_smallest_valid_quantity_is_saved(): void
+    {
+        $this->save(1)->assertOk()->assertJsonPath('message', 'Stock movement recorded');
+    }
+
+    public function test_tc06_to_tc08_delete_removes_the_product(): void
+    {
+        $eggs = Product::where('product_name', 'Grade A Eggs 10s')->first();
+
+        $this->deleteJson('/inventory/'.$eggs->product_id)->assertOk()->assertJsonPath('message', 'Record deleted');
+
+        $this->assertNull(Product::find($eggs->product_id));
+    }
+
+    public function test_stock_pages_show_the_data_from_the_database(): void
+    {
+        $this->get('/inventory')->assertOk()->assertSee('White Bread 400g')->assertSee('Low Stock');
+        $this->get('/stock-movements')->assertOk()->assertSee('White Bread 400g')->assertSee('Opening stock');
+    }
+
+    public function test_product_form_messages_are_shown_for_each_field(): void
+    {
+        $this->postJson('/inventory', [])->assertStatus(422)->assertJson([
+            'errors' => [
+                'product_name' => ['Please enter the product name.'],
+                'category_id' => ['Please select a category.'],
+                'unit' => ['Please select a unit.'],
+                'minimum_stock_level' => ['Please enter the minimum stock level.'],
+                'quantity' => ['Please enter the quantity.'],
+            ],
+        ]);
+    }
+}
