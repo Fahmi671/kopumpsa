@@ -180,8 +180,7 @@ button, input { font: inherit; }
             <div class="error" id="pwError">@error('password'){{ $message }}@enderror</div>
           </div>
 
-          <div class="row">
-            <label class="remember"><input type="checkbox" name="remember" id="remember"> Remember me</label>
+          <div class="row" style="justify-content:flex-end">
             <a href="#" class="forgot">Forgot password?</a>
           </div>
 
