@@ -1,37 +1,27 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ExpiryRecordController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Middleware\PreventBackHistory;
 use Illuminate\Support\Facades\Route;
 
-// ==========================================
-// LOGIN AND LOGOUT
-// ==========================================
-
-Route::get('/', [AuthController::class, 'showLogin'])
-    ->name('login');
-
-Route::post('/login', [AuthController::class, 'login'])
-    ->name('login.attempt');
-
-Route::post('/logout', [AuthController::class, 'logout'])
-    ->name('logout');
-
-
-// ==========================================
-// AUTHENTICATED USERS
-// ADMIN AND STAFF
-// ==========================================
+Route::get('/', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function () {
     Route::view('/dashboard', 'dashboard')->name('dashboard');
     Route::view('/products', 'product_management.manageproducts')->name('products.index');
     Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
-    Route::view('/expiry-records', 'expiry_inventory_reporting.manageexpiryrecords')->name('expiry.index');
-    Route::view('/inventory-reports', 'expiry_inventory_reporting.inventoryreports')->name('reports.index');
+    Route::resource('expiry-records', ExpiryRecordController::class)
+        ->except('show')
+        ->names('expiry');
+    Route::get('/inventory-reports', [InventoryReportController::class, 'index'])
+        ->name('reports.index');
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/suppliers/{supplier}/details', [SupplierController::class, 'show'])

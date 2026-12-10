@@ -206,10 +206,12 @@ tbody tr:hover { background: #f7f9fc; }
   .page-header { flex-direction: column; }.form-grid { grid-template-columns: 1fr; }.form-grid .full { grid-column: auto; }
   .activity-grid { grid-template-columns: 1fr; }.toolbar select { flex: 1; }.form-card { padding: 16px; }
 }
+.print-only { display: none; }
 @media print {
   .sidebar, .topbar, .no-print, .page-header .button { display: none !important; }
-  .main { margin: 0; }.content { padding: 0; }.card { box-shadow: none; }
+  .main { margin: 0; }.content { padding: 0; }.card { box-shadow: none; border: none; }
   .table-wrap { overflow: visible; } body { background: white; }
+  .print-only { display: block; }
 }
 
 /* UI refinements: remove decorative metric icons and keep toolbar actions inline */

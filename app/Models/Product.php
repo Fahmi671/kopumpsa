@@ -78,4 +78,24 @@ class Product extends Model
     {
         return self::statusFor($this->stock_quantity, (int) $this->minimum_stock_level);
     }
+
+    /** Counts of every product by stock status, for the stock-report stat cards. */
+    public static function stockStatusCounts(): array
+    {
+        $products = static::withSum('expiryRecords as current_quantity', 'quantity')->get();
+
+        $counts = ['In Stock' => 0, 'Low Stock' => 0, 'Out of Stock' => 0];
+
+        foreach ($products as $product) {
+            $status = self::statusFor(
+                (int) ($product->current_quantity ?? 0),
+                (int) $product->minimum_stock_level
+            );
+            $counts[$status]++;
+        }
+
+        $counts['Total'] = $products->count();
+
+        return $counts;
+    }
 }
