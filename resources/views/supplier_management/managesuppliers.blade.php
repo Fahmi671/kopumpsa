@@ -24,11 +24,9 @@
             <option value="Inactive">Inactive</option>
         </select>
 
-        @if($isAdmin)
-            <button class="button button-primary" id="addSupplier">
-                ＋ Add Supplier
-            </button>
-        @endif
+        <button class="button button-primary" id="addSupplier">
+            ＋ Add Supplier
+        </button>
 
     </div>
 
@@ -53,8 +51,6 @@ document.addEventListener("DOMContentLoaded", () => {
         suppliers: @json($suppliers),
         products: @json($products)
     };
-
-    const isAdmin = @json($isAdmin);
 
     const csrfToken = @json(csrf_token());
 
@@ -114,17 +110,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const rows = data.suppliers.filter(s => {
 
-            // Admin can search full supplier information
-            // Staff can only search supplier names
-
-            const searchable = isAdmin
-                ? (
-                    s.name + " " +
-                    s.contact + " " +
-                    s.phone + " " +
-                    s.products.join(" ")
-                ).toLowerCase()
-                : s.name.toLowerCase();
+            const searchable = (
+                s.name + " " +
+                s.contact + " " +
+                s.phone + " " +
+                s.products.join(" ")
+            ).toLowerCase();
 
             return searchable.includes(query) &&
                 (!status || s.status === status);
@@ -132,108 +123,64 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
 
-        // Different table columns based on user role
-
-        const tableHeader = isAdmin
-            ? `
-                <th>Supplier Name</th>
-                <th>Contact Person</th>
-                <th>Phone</th>
-                <th>Products Supplied</th>
-                <th>Status</th>
-                <th>Actions</th>
-            `
-            : `
-                <th>Supplier Name</th>
-                <th>Status</th>
-                <th>Actions</th>
-            `;
+        const tableHeader = `
+            <th>Supplier Name</th>
+            <th>Contact Person</th>
+            <th>Phone</th>
+            <th>Products Supplied</th>
+            <th>Status</th>
+            <th>Actions</th>
+        `;
 
 
-        const tableRows = rows.map(s => {
+        const tableRows = rows.map(s => `
 
-            if (isAdmin) {
+            <tr>
 
-                return `
-
-                    <tr>
-
-                        <td>
-                            <button
-                                class="button button-secondary button-small"
-                                data-view="${s.id}"
-                            >
-                                ${UI.escapeHtml(s.name)}
-                            </button>
-                        </td>
-
-                        <td>${UI.escapeHtml(s.contact)}</td>
-
-                        <td>${UI.escapeHtml(s.phone)}</td>
-
-                        <td class="products-cell">
-                            ${UI.escapeHtml(s.products.join(", ") || "—")}
-                        </td>
-
-                        <td>
-                            ${UI.statusPill(s.status)}
-                        </td>
-
-                        <td>
-                            <div class="actions">
-
-                                <button
-                                    class="button button-secondary button-small"
-                                    data-edit="${s.id}"
-                                >
-                                    Edit
-                                </button>
-
-                                <button
-                                    class="button button-danger button-small"
-                                    data-delete="${s.id}"
-                                >
-                                    Delete
-                                </button>
-
-                            </div>
-                        </td>
-
-                    </tr>
-
-                `;
-
-            }
-
-
-            // Staff view
-
-            return `
-
-                <tr>
-
-                    <td>
+                <td>
+                    <button
+                        class="button button-secondary button-small"
+                        data-view="${s.id}"
+                    >
                         ${UI.escapeHtml(s.name)}
-                    </td>
+                    </button>
+                </td>
 
-                    <td>
-                        ${UI.statusPill(s.status)}
-                    </td>
+                <td>${UI.escapeHtml(s.contact)}</td>
 
-                    <td>
+                <td>${UI.escapeHtml(s.phone)}</td>
+
+                <td class="products-cell">
+                    ${UI.escapeHtml(s.products.join(", ") || "—")}
+                </td>
+
+                <td>
+                    ${UI.statusPill(s.status)}
+                </td>
+
+                <td>
+                    <div class="actions">
+
                         <button
                             class="button button-secondary button-small"
-                            data-view="${s.id}"
+                            data-edit="${s.id}"
                         >
-                            View Details
+                            Edit
                         </button>
-                    </td>
 
-                </tr>
+                        <button
+                            class="button button-danger button-small"
+                            data-delete="${s.id}"
+                        >
+                            Delete
+                        </button>
 
-            `;
+                    </div>
+                </td>
 
-        }).join("");
+            </tr>
+
+        `).join("");
 
 
         $("#suppliersTable").innerHTML = `
@@ -253,7 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         ${tableRows || `
 
                             <tr>
-                                <td colspan="${isAdmin ? 6 : 3}" class="empty">
+                                <td colspan="6" class="empty">
                                     No suppliers found.
                                 </td>
                             </tr>
@@ -630,15 +577,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // 6. ADD SUPPLIER BUTTON
     // ==========================================
 
-    if (isAdmin) {
+    $("#addSupplier").addEventListener("click", () => {
 
-        $("#addSupplier").addEventListener("click", () => {
+        openForm();
 
-            openForm();
-
-        });
-
-    }
+    });
 
 
     // ==========================================

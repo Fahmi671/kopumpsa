@@ -12,47 +12,19 @@ use Illuminate\View\View;
 class SupplierController extends Controller
 {
     // Display suppliers and available products
-    
-    // Display suppliers based on user role
     public function index(): View
     {
-        $isAdmin = auth()->user()->role === 'admin';
+        $suppliers = Supplier::with('products')
+            ->orderBy('supplier_name')
+            ->get()
+            ->map(fn ($supplier) => $this->formatSupplier($supplier));
 
-        if ($isAdmin) {
-
-            // Admin receives complete supplier information
-            $suppliers = Supplier::with('products')
-                ->orderBy('supplier_name')
-                ->get()
-                ->map(fn ($supplier) => $this->formatSupplier($supplier));
-
-            $products = Product::orderBy('product_name')
-                ->get(['product_id', 'product_name']);
-
-        } else {
-
-            // Staff receives only basic supplier information
-            $suppliers = Supplier::orderBy('supplier_name')
-                ->get([
-                    'supplier_id',
-                    'supplier_name',
-                    'status'
-                ])
-                ->map(fn ($supplier) => [
-                    'id' => $supplier->supplier_id,
-                    'name' => $supplier->supplier_name,
-                    'status' => $supplier->status
-                ]);
-
-            // Do not send product information to Staff
-            $products = collect();
-
-        }
+        $products = Product::orderBy('product_name')
+            ->get(['product_id', 'product_name']);
 
         return view('supplier_management.managesuppliers', [
             'suppliers' => $suppliers,
             'products' => $products,
-            'isAdmin' => $isAdmin
         ]);
     }
 
@@ -60,9 +32,6 @@ class SupplierController extends Controller
     // View full supplier details
     public function show(Supplier $supplier): JsonResponse
     {
-        // Retrieve supplier information only after
-        // the admin role middleware has approved access
-
         $supplier->load('products');
 
         return response()->json([
