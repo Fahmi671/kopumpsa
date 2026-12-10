@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Suppliers | FK KOOP')
@@ -106,33 +105,30 @@ document.addEventListener("DOMContentLoaded", () => {
     // ==========================================
 
     
+    let currentPage = 1;
+    const suppliersPerPage = 10;
+
     const drawTable = () => {
-
-        const query = $("#searchSuppliers").value.toLowerCase();
-
+        const query = $("#searchSuppliers").value.toLowerCase().trim();
         const status = $("#filterSupplierStatus").value;
 
-        const rows = data.suppliers.filter(s => {
-
-            // Admin can search full supplier information
-            // Staff can only search supplier names
-
+        const filteredRows = data.suppliers.filter(s => {
             const searchable = isAdmin
                 ? (
-                    s.name + " " +
-                    s.contact + " " +
-                    s.phone + " " +
-                    s.products.join(" ")
+                    s.name + " " + s.contact + " " + s.phone + " " +
+                    (s.products || []).join(" ")
                 ).toLowerCase()
                 : s.name.toLowerCase();
 
             return searchable.includes(query) &&
                 (!status || s.status === status);
-
         });
 
+        const totalPages = Math.max(1, Math.ceil(filteredRows.length / suppliersPerPage));
+        currentPage = Math.min(currentPage, totalPages);
 
-        // Different table columns based on user role
+        const startIndex = (currentPage - 1) * suppliersPerPage;
+        const rows = filteredRows.slice(startIndex, startIndex + suppliersPerPage);
 
         const tableHeader = isAdmin
             ? `
@@ -149,127 +145,165 @@ document.addEventListener("DOMContentLoaded", () => {
                 <th>Actions</th>
             `;
 
-
         const tableRows = rows.map(s => {
-
             if (isAdmin) {
+                const productNames = (s.products || []).join(", ") || "—";
 
                 return `
-
                     <tr>
-
-                        <td>
-                            <button
-                                class="button button-secondary button-small"
-                                data-view="${s.id}"
-                            >
+                        <td class="supplier-name-cell">
+                            <button class="button button-secondary button-small supplier-name-button"
+                                type="button" data-view="${s.id}" title="${UI.escapeHtml(s.name)}">
                                 ${UI.escapeHtml(s.name)}
                             </button>
                         </td>
-
-                        <td>${UI.escapeHtml(s.contact)}</td>
-
-                        <td>${UI.escapeHtml(s.phone)}</td>
-
-                        <td class="products-cell">
-                            ${UI.escapeHtml(s.products.join(", ") || "—")}
+                        <td>${UI.escapeHtml(s.contact || "—")}</td>
+                        <td>${UI.escapeHtml(s.phone || "—")}</td>
+                        <td class="products-cell" title="${UI.escapeHtml(productNames)}">
+                            <span class="products-cell-text">${UI.escapeHtml(productNames)}</span>
                         </td>
-
-                        <td>
-                            ${UI.statusPill(s.status)}
-                        </td>
-
+                        <td>${UI.statusPill(s.status)}</td>
                         <td>
                             <div class="actions">
-
-                                <button
-                                    class="button button-secondary button-small"
-                                    data-edit="${s.id}"
-                                >
-                                    Edit
-                                </button>
-
-                                <button
-                                    class="button button-danger button-small"
-                                    data-delete="${s.id}"
-                                >
-                                    Delete
-                                </button>
-
+                                <button class="button button-secondary button-small" data-edit="${s.id}">Edit</button>
+                                <button class="button button-danger button-small" data-delete="${s.id}">Delete</button>
                             </div>
                         </td>
-
                     </tr>
-
                 `;
-
             }
 
-
-            // Staff view
-
             return `
-
                 <tr>
-
+                    <td>${UI.escapeHtml(s.name)}</td>
+                    <td>${UI.statusPill(s.status)}</td>
                     <td>
-                        ${UI.escapeHtml(s.name)}
-                    </td>
-
-                    <td>
-                        ${UI.statusPill(s.status)}
-                    </td>
-
-                    <td>
-                        <button
-                            class="button button-secondary button-small"
-                            data-view="${s.id}"
-                        >
+                        <button class="button button-secondary button-small" data-view="${s.id}">
                             View Details
                         </button>
                     </td>
-
                 </tr>
-
             `;
-
         }).join("");
 
+        const pagination = filteredRows.length > 0 ? `
+            <div class="suppliers-pagination">
+                <span class="helper">
+                    Showing ${startIndex + 1}–${Math.min(startIndex + suppliersPerPage, filteredRows.length)}
+                    of ${filteredRows.length} suppliers
+                </span>
+                <div class="suppliers-pagination-controls">
+                    <button type="button" class="button button-secondary button-small"
+                        id="suppliersPrevPage" ${currentPage === 1 ? "disabled" : ""}>Previous</button>
+                    <span class="helper">Page ${currentPage} of ${totalPages}</span>
+                    <button type="button" class="button button-secondary button-small"
+                        id="suppliersNextPage" ${currentPage === totalPages ? "disabled" : ""}>Next</button>
+                </div>
+            </div>
+        ` : "";
 
         $("#suppliersTable").innerHTML = `
-
+            <style>
+                #suppliersTable .table-wrap { width: 100%; overflow-x: auto; }
+                #suppliersTable .suppliers-table {
+                    width: 100%; min-width: 900px; table-layout: fixed; border-collapse: collapse;
+                }
+                #suppliersTable .suppliers-table th,
+                #suppliersTable .suppliers-table td {
+                    box-sizing: border-box; overflow: hidden; vertical-align: middle;
+                }
+                #suppliersTable .supplier-name-cell { overflow: hidden; }
+                #suppliersTable .supplier-name-cell .supplier-name-button {
+                    display: block; width: 100%; max-width: 100%; min-width: 0;
+                    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+                    text-align: left;
+                }
+                #suppliersTable .products-cell { overflow: hidden; }
+                #suppliersTable .products-cell-text {
+                    display: block; width: 100%; overflow: hidden;
+                    white-space: nowrap; text-overflow: ellipsis;
+                }
+                #suppliersTable .suppliers-pagination {
+                    display: flex; align-items: center; justify-content: space-between;
+                    gap: 12px; flex-wrap: wrap; padding: 14px 2px 2px;
+                }
+                #suppliersTable .suppliers-pagination-controls {
+                    display: flex; align-items: center; gap: 10px;
+                }
+                .supplier-product-picker { width: 100%; min-width: 0; }
+                .supplier-product-picker > input[type="search"] {
+                    display: block; width: 100%; max-width: 100%; box-sizing: border-box;
+                }
+                .supplier-product-list {
+                    display: block; width: 100%; max-height: 260px; overflow-y: auto;
+                    overflow-x: hidden; box-sizing: border-box;
+                    border: 1px solid #d8e1e1; border-radius: 8px;
+                    padding: 6px 10px; margin-top: 10px;
+                }
+                .supplier-product-list .supplier-product-option {
+                    display: grid !important;
+                    grid-template-columns: 18px minmax(0, 1fr) !important;
+                    align-items: center !important; justify-content: start !important;
+                    column-gap: 10px !important; width: 100% !important;
+                    min-width: 0 !important; box-sizing: border-box;
+                    padding: 9px 4px !important; margin: 0 !important;
+                    text-align: left !important; cursor: pointer;
+                    border-bottom: 1px solid #edf0f0;
+                }
+                .supplier-product-list .supplier-product-option:last-child { border-bottom: 0; }
+                .supplier-product-list .supplier-product-option input[type="checkbox"] {
+                    display: block !important; width: 16px !important; height: 16px !important;
+                    min-width: 16px !important; margin: 0 !important;
+                    justify-self: start !important; align-self: center !important;
+                }
+                .supplier-product-list .supplier-product-option span {
+                    display: block !important; min-width: 0 !important;
+                    width: 100% !important; overflow-wrap: anywhere;
+                    white-space: normal !important; text-align: left !important;
+                    justify-self: stretch !important;
+                }
+                .supplier-product-tools {
+                    display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px;
+                }
+                .supplier-product-tools #supplierProductCount { margin-left: 2px; }
+            </style>
             <div class="table-wrap">
-
-                <table>
-
-                    <thead>
-                        <tr>
-                            ${tableHeader}
-                        </tr>
-                    </thead>
-
+                <table class="suppliers-table">
+                    ${isAdmin ? `
+                        <colgroup>
+                            <col style="width: 16%">
+                            <col style="width: 15%">
+                            <col style="width: 12%">
+                            <col style="width: 27%">
+                            <col style="width: 10%">
+                            <col style="width: 20%">
+                        </colgroup>
+                    ` : ""}
+                    <thead><tr>${tableHeader}</tr></thead>
                     <tbody>
-
                         ${tableRows || `
-
-                            <tr>
-                                <td colspan="${isAdmin ? 6 : 3}" class="empty">
-                                    No suppliers found.
-                                </td>
-                            </tr>
-
+                            <tr><td colspan="${isAdmin ? 6 : 3}" class="empty">No suppliers found.</td></tr>
                         `}
-
                     </tbody>
-
                 </table>
-
             </div>
-
+            ${pagination}
         `;
 
-    };
+        const previousButton = $("#suppliersPrevPage");
+        const nextButton = $("#suppliersNextPage");
 
+        if (previousButton) {
+            previousButton.addEventListener("click", () => {
+                if (currentPage > 1) { currentPage--; drawTable(); }
+            });
+        }
+        if (nextButton) {
+            nextButton.addEventListener("click", () => {
+                if (currentPage < totalPages) { currentPage++; drawTable(); }
+            });
+        }
+    };
 
 
     // ==========================================
@@ -283,33 +317,19 @@ document.addEventListener("DOMContentLoaded", () => {
         const selectedProducts = supplier?.product_ids || [];
 
 
-        // Create product checkboxes from database
-
+        // Searchable product options with bulk selection for matching products.
         const productOptions = data.products.map(product => {
-
-            const checked = selectedProducts.includes(
-                product.product_id
-            ) ? "checked" : "";
-
+            const checked = selectedProducts.includes(Number(product.product_id)) ? "checked" : "";
             return `
-
-                <label class="supplier-product-option">
-
-                    <input
-                        type="checkbox"
+                <label class="supplier-product-option"
+                    data-product-search="${UI.escapeHtml(product.product_name.toLowerCase())}">
+                    <input type="checkbox" class="supplier-product-checkbox"
                         name="product_${product.product_id}"
-                        value="${product.product_id}"
-                        ${checked}
-                    >
-
-                    ${UI.escapeHtml(product.product_name)}
-
+                        value="${product.product_id}" ${checked}>
+                    <span>${UI.escapeHtml(product.product_name)}</span>
                 </label>
-
             `;
-
         }).join("");
-
 
         const body = `
 
@@ -360,27 +380,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     <label>Products Supplied</label>
 
-                    <details class="supplier-product-dropdown">
+                    <div class="supplier-product-picker">
+                        <input type="search" id="supplierProductSearch"
+                            placeholder="Search products by name..." autocomplete="off">
 
-                        <summary>
-                            Select products
-                        </summary>
-
-                        <div class="supplier-product-list">
-
-                            ${productOptions || `
-                                <p class="helper">
-                                    No products available. Add products
-                                    in Product Management first.
-                                </p>
-                            `}
-
+                        <div class="supplier-product-tools">
+                            <button type="button" class="button button-secondary button-small"
+                                id="selectMatchingProducts">Select all matching</button>
+                            <button type="button" class="button button-secondary button-small"
+                                id="clearSupplierProducts">Clear selection</button>
+                            <small class="helper" id="supplierProductCount">${selectedProducts.length} products selected</small>
                         </div>
 
-                    </details>
+                        <div class="supplier-product-list" id="supplierProductList">
+                            ${productOptions || `
+                                <p class="helper">
+                                    No products available. Add products in Product Management first.
+                                </p>
+                            `}
+                        </div>
+                    </div>
 
                     <small class="helper">
-                        You can select more than one product.
+                        Search for a product to narrow the list. You can select all products shown by your search.
                     </small>
 
                 </div>
@@ -446,8 +468,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     if (supplier) {
 
-                        // UPDATE SUPPLIER
+                        const confirmed = window.confirm(
+                            `Are you sure you want to update the details for "${supplier.name}"?`
+                        );
 
+                        if (!confirmed) return;
+
+                        // UPDATE SUPPLIER
                         const result = await sendRequest(
 
                             `${supplierUrl}/${supplier.id}`,
@@ -627,6 +654,64 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // ==========================================
+    // PRODUCT PICKER SEARCH AND BULK SELECTION
+    // ==========================================
+
+    function updateSelectedProductCount() {
+        const countElement = document.getElementById("supplierProductCount");
+        if (!countElement) return;
+
+        const selectedCount = document.querySelectorAll(
+            "#supplierProductList .supplier-product-checkbox:checked"
+        ).length;
+        countElement.textContent = `${selectedCount} products selected`;
+    }
+
+    document.addEventListener("input", event => {
+        if (event.target.id !== "supplierProductSearch") return;
+
+        const searchTerm = event.target.value.toLowerCase().trim();
+        document.querySelectorAll("#supplierProductList .supplier-product-option")
+            .forEach(option => {
+                const productName = option.dataset.productSearch || "";
+                option.style.display = productName.includes(searchTerm) ? "flex" : "none";
+            });
+    });
+
+    document.addEventListener("change", event => {
+        if (event.target.classList.contains("supplier-product-checkbox")) {
+            updateSelectedProductCount();
+        }
+    });
+
+    document.addEventListener("click", event => {
+        if (event.target.id === "selectMatchingProducts") {
+            const searchInput = document.getElementById("supplierProductSearch");
+            const searchTerm = searchInput ? searchInput.value.toLowerCase().trim() : "";
+
+            if (!searchTerm) {
+                UI.showToast("Please search for a product first before selecting matching products.");
+                return;
+            }
+
+            document.querySelectorAll("#supplierProductList .supplier-product-option")
+                .forEach(option => {
+                    if (option.style.display !== "none") {
+                        const checkbox = option.querySelector(".supplier-product-checkbox");
+                        if (checkbox) checkbox.checked = true;
+                    }
+                });
+            updateSelectedProductCount();
+        }
+
+        if (event.target.id === "clearSupplierProducts") {
+            document.querySelectorAll("#supplierProductList .supplier-product-checkbox")
+                .forEach(checkbox => { checkbox.checked = false; });
+            updateSelectedProductCount();
+        }
+    });
+
+    // ==========================================
     // 6. ADD SUPPLIER BUTTON
     // ==========================================
 
@@ -645,14 +730,20 @@ document.addEventListener("DOMContentLoaded", () => {
     // 7. SEARCH SUPPLIERS
     // ==========================================
 
-    $("#searchSuppliers").addEventListener("input", drawTable);
+    $("#searchSuppliers").addEventListener("input", () => {
+        currentPage = 1;
+        drawTable();
+    });
 
 
     // ==========================================
     // 8. FILTER SUPPLIER STATUS
     // ==========================================
 
-    $("#filterSupplierStatus").addEventListener("change", drawTable);
+    $("#filterSupplierStatus").addEventListener("change", () => {
+        currentPage = 1;
+        drawTable();
+    });
 
 
     // ==========================================
