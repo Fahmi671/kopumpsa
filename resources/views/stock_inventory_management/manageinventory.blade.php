@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const quantityField = isEdit
       ? `<div class="field"><label>Quantity</label><input value="${item.qty}" disabled><div class="helper">Change the quantity in Stock Movements.</div></div>`
       : UI.field("Quantity", "quantity", 0, "number", true, 'min="0" step="1"');
-    const body = `<div class="form-grid">${UI.field("Product Name","product_name",item?.name || "")}${UI.selectField("Category","category_id",CATEGORIES.map(x=>({value:x.category_id,label:x.category_name})),item?.category_id || CATEGORIES[0]?.category_id)}${quantityField}${UI.selectField("Unit","unit",UNITS.map(x=>({value:x,label:x})),item?.unit || "pcs")}${UI.field("Minimum Stock Level","minimum_stock_level",item?.min ?? 0,"number",true,'min="0" step="1"')}</div>`;
+    const body = `<div class="form-grid">${UI.field("Product Name","product_name",item?.name || "")}${UI.selectField("Category","category_id",CATEGORIES.map(x=>({value:x.category_id,label:x.category_name})),item?.category_id || CATEGORIES[0]?.category_id)}${quantityField}${UI.selectField("Unit","unit",UNITS.map(x=>({value:x,label:x})),item?.unit || "unit")}${UI.field("Minimum Stock Level","minimum_stock_level",item?.min ?? 0,"number",true,'min="0" step="1"')}</div>`;
     StockApp.openForm(isEdit ? "Edit Product" : "Add Product", body, isEdit ? "Update Product" : "Add Product", async values => {
       const result = isEdit
         ? await StockApp.request("PUT", urls.item(item.id), values)
