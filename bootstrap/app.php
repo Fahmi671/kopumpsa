@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Foundation\Application;
@@ -11,9 +12,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-            $middleware->alias([
+
+        // Custom Role Middleware
+        $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
         ]);
+
+        // Redirect unauthenticated users to Login page
+        $middleware->redirectGuestsTo('/');
+
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
