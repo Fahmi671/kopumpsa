@@ -14,7 +14,7 @@ class Product extends Model
 
     protected $primaryKey = 'product_id';
 
-    public const UNITS = ['bottle', 'packet', 'loaf', 'carton', 'tray', 'bag', 'tin', 'can', 'cup', 'pcs'];
+    public const UNITS = ['unit'];
 
     protected $fillable = [
         'category_id',
