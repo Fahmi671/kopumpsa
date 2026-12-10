@@ -34,6 +34,47 @@ body {
   color: var(--text);
   font: 14px/1.5 Arial, Helvetica, sans-serif;
 }
+
+/* Supplier Product Dropdown */
+
+.supplier-product-dropdown {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 10px;
+    background: #fff;
+}
+
+.supplier-product-dropdown summary {
+    cursor: pointer;
+    font-size: 14px;
+    padding: 5px;
+}
+
+.supplier-product-list {
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 10px;
+    border-top: 1px solid #eee;
+    padding-top: 10px;
+}
+
+.supplier-product-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.supplier-product-option:hover {
+    background: #f5f5f5;
+}
+
+.supplier-product-option input {
+    cursor: pointer;
+}
+
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
