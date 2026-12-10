@@ -47,4 +47,19 @@ class Product extends Model
     {
         return $this->belongsToMany(Supplier::class, 'supplier_product', 'product_id', 'supplier_id', 'product_id', 'supplier_id');
     }
+
+    /** Counts of every product by stock status, for the stock-report stat cards. */
+    public static function stockStatusCounts(): array
+    {
+        $products = static::withSum('expiryRecords as current_quantity', 'quantity')->get();
+
+        $quantityOf = fn ($p) => $p->current_quantity ?? 0;
+
+        return [
+            'In Stock' => $products->filter(fn ($p) => $quantityOf($p) > $p->minimum_stock_level)->count(),
+            'Low Stock' => $products->filter(fn ($p) => $quantityOf($p) > 0 && $quantityOf($p) <= $p->minimum_stock_level)->count(),
+            'Out of Stock' => $products->filter(fn ($p) => $quantityOf($p) <= 0)->count(),
+            'Total' => $products->count(),
+        ];
+    }
 }
