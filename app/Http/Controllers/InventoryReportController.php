@@ -32,16 +32,21 @@ class InventoryReportController extends Controller
                     ? $this->fetchExpiryRecords($filters)
                     : $this->fetchStockRecords($reportCategory, $filters['category_id']));
             });
+
+            $categories = Category::select('category_id', 'category_name')->orderBy('category_name')->get();
+            $stats = $reportCategory === 'expiry' ? ExpiryRecord::statusCounts() : Product::stockStatusCounts();
         } catch (QueryException $e) {
             $records = collect();
+            $categories = collect();
+            $stats = ['Normal' => 0, 'Expiring Soon' => 0, 'Expired' => 0, 'In Stock' => 0, 'Low Stock' => 0, 'Out of Stock' => 0, 'Total' => 0];
             $error = 'Report cannot be generated. Please try again later.';
         }
 
         return view('expiry_inventory_reporting.inventoryreports', [
             'reportCategory' => $reportCategory,
             'records' => $records,
-            'categories' => Category::select('category_id', 'category_name')->orderBy('category_name')->get(),
-            'stats' => $reportCategory === 'expiry' ? ExpiryRecord::statusCounts() : Product::stockStatusCounts(),
+            'categories' => $categories,
+            'stats' => $stats,
             'filters' => $filters,
             'error' => $error,
             'generated' => $request->has('report'),

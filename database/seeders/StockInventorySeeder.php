@@ -63,14 +63,14 @@ class StockInventorySeeder extends Seeder
             ]],
             ['Uncle Gan', 'UNG', 1825, [
                 ['Gam Gajah 3 Second', 'Stationery', 2.90, 2.00, 'unit', 5, 12, []],
-                ['Gam Kaut LA188 28ml', 'Stationery', 3.90, 3.00, 'unit', 5, 8, []],
+                ['Gam Kaut LA188 20ml', 'Stationery', 3.90, 3.00, 'unit', 5, 8, []],
                 ['Gam Roller', 'Stationery', 1.50, 1.15, 'unit', 10, 12, []],
                 ['Grabbit Correction Pen', 'Stationery', 2.40, 1.86, 'unit', 5, 3, []],
                 ['Gunting AC-292', 'Stationery', 2.80, 2.00, 'unit', 5, 10, []],
                 ['HP Ink Advantage 682', 'Stationery', 42.00, 38.00, 'unit', 5, 8, []],
                 ['Kad Manila', 'Stationery', 1.20, 0.80, 'unit', 10, 30, []],
                 ['M&G Neon Sticky Notes YS-183', 'Stationery', 3.10, 2.40, 'unit', 10, 14, []],
-                ['Masking Tape 48mm', 'Stationery', 3.50, 2.50, 'unit', 10, 12, []],
+                ['Masking Tape 18mm', 'Stationery', 3.50, 2.50, 'unit', 10, 12, []],
                 ['Mini Stapler Acura', 'Stationery', 3.40, 2.50, 'unit', 10, 12, []],
             ]],
             ['CLF', 'CLF', 365, [

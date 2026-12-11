@@ -252,59 +252,47 @@ tbody tr:hover { background: #f7f9fc; }
 </main>
 </div>
 <div id="toast" class="toast hidden"></div>
-<script>
-/* Dummy data for this standalone interface */
-/* Sample data shared by the demo pages. Replace this with API/database data later. */
-(function () {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+@php
+  try {
+      $dashboardProducts = \App\Models\Product::withSum('expiryRecords as current_quantity', 'quantity')
+          ->get()
+          ->map(fn ($product) => [
+              'qty' => (int) ($product->current_quantity ?? 0),
+              'min' => (int) $product->minimum_stock_level,
+          ]);
 
-  function addDays(days) {
-    const date = new Date(today);
-    date.setDate(date.getDate() + days);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      $dashboardSuppliers = \App\Models\Supplier::orderBy('supplier_id', 'desc')
+          ->get(['supplier_name'])
+          ->map(fn ($supplier) => ['name' => $supplier->supplier_name]);
+
+      $dashboardExpiryRecords = \App\Models\ExpiryRecord::get(['expiry_date'])
+          ->map(fn ($record) => ['expiry' => $record->expiry_date->format('Y-m-d')]);
+
+      $dashboardMovements = \App\Models\StockMovement::with('expiryRecord.product')
+          ->orderBy('movement_date', 'desc')
+          ->orderBy('movement_id', 'desc')
+          ->get()
+          ->map(fn ($movement) => [
+              'product' => $movement->expiryRecord?->product?->product_name ?? '—',
+          ]);
+  } catch (\Illuminate\Database\QueryException $e) {
+      // The widget data is informational only; a database hiccup on another
+      // page must not take down pages that don't need this data at all.
+      $dashboardProducts = collect();
+      $dashboardSuppliers = collect();
+      $dashboardExpiryRecords = collect();
+      $dashboardMovements = collect();
   }
-
+@endphp
+<script>
+/* Dashboard summary data, read live from the database. */
+(function () {
   window.AppData = {
-    today,
-    addDays,
-    products: [
-      { id: 1, name: "Bottled Drinking Water 500ml", code: "FKP001", category: "Drinks", price: 1.00, unit: "bottle", qty: 18, min: 24, batch: "WAT-2610", expiry: addDays(120), description: "Mineral drinking water 500ml", available: true },
-      { id: 2, name: "Instant Noodles Chicken", code: "FKP002", category: "Instant Food", price: 1.50, unit: "packet", qty: 42, min: 20, batch: "NDL-2610", expiry: addDays(210), description: "Chicken flavour instant noodles", available: true },
-      { id: 3, name: "White Bread 400g", code: "FKP003", category: "Bread & Bakery", price: 3.20, unit: "loaf", qty: 7, min: 12, batch: "BRD-1610", expiry: addDays(3), description: "Sliced white bread 400g", available: true },
-      { id: 4, name: "Fresh Milk 1L", code: "FKP004", category: "Dairy & Chilled", price: 6.50, unit: "carton", qty: 5, min: 10, batch: "MLK-1510", expiry: addDays(2), description: "Fresh milk 1 litre", available: true },
-      { id: 5, name: "Grade A Eggs 10s", code: "FKP005", category: "Dairy & Chilled", price: 7.90, unit: "tray", qty: 0, min: 8, batch: "EGG-1410", expiry: addDays(-2), description: "Grade A chicken eggs, 10 per tray", available: false },
-      { id: 6, name: "White Rice 5kg", code: "FKP006", category: "Rice & Dry Goods", price: 18.90, unit: "bag", qty: 16, min: 10, batch: "RIC-2609", expiry: addDays(300), description: "White rice 5kg bag", available: true },
-      { id: 7, name: "Chocolate Malt Drink 1kg", code: "FKP007", category: "Drinks", price: 16.90, unit: "tin", qty: 4, min: 6, batch: "MLT-2609", expiry: addDays(90), description: "Chocolate malt drink powder 1kg", available: true },
-      { id: 8, name: "Cooking Oil 1kg", code: "FKP008", category: "Cooking Essentials", price: 8.50, unit: "bottle", qty: 11, min: 8, batch: "OIL-2609", expiry: addDays(180), description: "Cooking oil 1kg bottle", available: true },
-      { id: 9, name: "Canned Sardines 155g", code: "FKP009", category: "Canned Food", price: 4.20, unit: "can", qty: 26, min: 12, batch: "SRD-2608", expiry: addDays(240), description: "Sardines in tomato sauce 155g", available: true },
-      { id: 10, name: "Chocolate Biscuits 200g", code: "FKP010", category: "Snacks", price: 3.80, unit: "packet", qty: 3, min: 10, batch: "BSC-1610", expiry: addDays(150), description: "Chocolate biscuits 200g", available: true },
-      { id: 11, name: "Cup Noodles Curry", code: "FKP011", category: "Instant Food", price: 2.80, unit: "cup", qty: 15, min: 10, batch: "CUP-2610", expiry: addDays(200), description: "Curry flavour cup noodles", available: true },
-      { id: 12, name: "Yogurt Drink 250ml", code: "FKP012", category: "Dairy & Chilled", price: 2.00, unit: "bottle", qty: 6, min: 10, batch: "YGT-1510", expiry: addDays(5), description: "Chilled yogurt drink 250ml", available: true }
-    ],
-    suppliers: [
-      { id: 1, name: "Kuantan Food Wholesale Sdn. Bhd.", contact: "Nur Aisyah", phone: "09-555 2180", email: "sales@kuantanfood.example", address: "Kawasan Perindustrian Semambu, Kuantan, Pahang", products: ["White Rice 5kg", "Cooking Oil 1kg", "Canned Sardines 155g"], status: "Active" },
-      { id: 2, name: "Pantai Timur Fresh Supply", contact: "Mohd Firdaus", phone: "012-670 4412", email: "orders@pantaitimur.example", address: "Jalan Beserah, Kuantan, Pahang", products: ["Fresh Milk 1L", "Grade A Eggs 10s", "Yogurt Drink 250ml"], status: "Active" },
-      { id: 3, name: "Campus Daily Goods Trading", contact: "Siti Hajar", phone: "013-882 1904", email: "campusgoods@example", address: "Gambang, Pahang", products: ["Instant Noodles Chicken", "Cup Noodles Curry", "Chocolate Biscuits 200g", "Bottled Drinking Water 500ml"], status: "Active" },
-      { id: 4, name: "Roti & Bakeri Timur", contact: "Azlan Ismail", phone: "011-2600 7318", email: "orders@rotitimur.example", address: "Kuantan, Pahang", products: ["White Bread 400g"], status: "Active" }
-    ],
-    movements: [
-      { id: 1, date: addDays(-1), product: "Bottled Drinking Water 500ml", type: "Stock In", qty: 48, note: "Delivery from Campus Daily Goods Trading" },
-      { id: 2, date: addDays(-1), product: "White Bread 400g", type: "Stock Out", qty: 5, note: "Daily sales at campus grocery" },
-      { id: 3, date: addDays(-2), product: "Fresh Milk 1L", type: "Stock Out", qty: 3, note: "Sold to university students" },
-      { id: 4, date: addDays(-2), product: "White Rice 5kg", type: "Stock In", qty: 10, note: "Weekly grocery restock" },
-      { id: 5, date: addDays(-3), product: "Chocolate Biscuits 200g", type: "Stock Out", qty: 7, note: "Campus shop sales" }
-    ]
+    products: @json($dashboardProducts),
+    suppliers: @json($dashboardSuppliers),
+    expiryRecords: @json($dashboardExpiryRecords),
+    movements: @json($dashboardMovements)
   };
-
-  window.AppData.expiryRecords = window.AppData.products.map((product, index) => ({
-    id: index + 1,
-    productId: product.id,
-    batch: product.batch,
-    qty: product.qty,
-    unit: product.unit,
-    expiry: product.expiry
-  }));
 })();
 
 /* Shared helpers used by the interface scripts. */

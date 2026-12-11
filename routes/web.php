@@ -27,14 +27,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/inventory-reports', [InventoryReportController::class, 'index'])
         ->name('reports.index');
 
-    Route::get('/suppliers/{supplier}/details', [SupplierController::class, 'show'])
-        ->name('suppliers.show');
-    Route::post('/suppliers', [SupplierController::class, 'store'])
-        ->name('suppliers.store');
-    Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])
-        ->name('suppliers.update');
-    Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])
-        ->name('suppliers.destroy');
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/suppliers/{supplier}/details', [SupplierController::class, 'show'])
+            ->name('suppliers.show');
+        Route::post('/suppliers', [SupplierController::class, 'store'])
+            ->name('suppliers.store');
+        Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])
+            ->name('suppliers.update');
+        Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])
+            ->name('suppliers.destroy');
+    });
 
     Route::middleware(PreventBackHistory::class)->group(function () {
         Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
