@@ -32,6 +32,7 @@ class Product extends Model
         return [
             'selling_price' => 'decimal:2',
             'is_available' => 'boolean',
+            'minimum_stock_level' => 'integer',
         ];
     }
 
@@ -47,7 +48,14 @@ class Product extends Model
 
     public function suppliers(): BelongsToMany
     {
-        return $this->belongsToMany(Supplier::class, 'supplier_product', 'product_id', 'supplier_id', 'product_id', 'supplier_id');
+        return $this->belongsToMany(
+            Supplier::class,
+            'supplier_product',
+            'product_id',
+            'supplier_id',
+            'product_id',
+            'supplier_id'
+        );
     }
 
     /**
@@ -83,7 +91,6 @@ class Product extends Model
     public static function stockStatusCounts(): array
     {
         $products = static::withSum('expiryRecords as current_quantity', 'quantity')->get();
-
         $counts = ['In Stock' => 0, 'Low Stock' => 0, 'Out of Stock' => 0];
 
         foreach ($products as $product) {
