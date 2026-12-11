@@ -26,7 +26,7 @@ class StockUsabilityTest extends TestCase
 
     private function save($quantity)
     {
-        $batch = Product::where('product_name', 'White Bread 400g')->first()->expiryRecords()->first();
+        $batch = Product::where('product_name', 'Gardenia O.C White')->first()->expiryRecords()->first();
 
         return $this->postJson('/stock-movements', [
             'expiry_id' => $batch->expiry_id,
@@ -79,7 +79,7 @@ class StockUsabilityTest extends TestCase
 
     public function test_tc06_to_tc08_delete_removes_the_product(): void
     {
-        $eggs = Product::where('product_name', 'Grade A Eggs 10s')->first();
+        $eggs = Product::where('product_name', 'Strawberry Roll')->first();
 
         $this->deleteJson('/inventory/'.$eggs->product_id)->assertOk()->assertJsonPath('message', 'Record deleted');
 
@@ -88,8 +88,8 @@ class StockUsabilityTest extends TestCase
 
     public function test_stock_pages_show_the_data_from_the_database(): void
     {
-        $this->get('/inventory')->assertOk()->assertSee('White Bread 400g')->assertSee('Low Stock');
-        $this->get('/stock-movements')->assertOk()->assertSee('White Bread 400g')->assertSee('Opening stock');
+        $this->get('/inventory')->assertOk()->assertSee('Gardenia O.C White')->assertSee('Low Stock');
+        $this->get('/stock-movements')->assertOk()->assertSee('Gardenia O.C White')->assertSee('Opening stock');
     }
 
     public function test_product_form_messages_are_shown_for_each_field(): void
