@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -85,6 +86,12 @@ class StockInventorySeeder extends Seeder
         $number = 0;
 
         foreach ($suppliers as [$supplier, $prefix, $items]) {
+            // The order sheets have no contact details, so they are left for staff to fill in.
+            $vendor = Supplier::firstOrCreate(
+                ['supplier_name' => $supplier],
+                ['contact_person' => '-', 'phone_number' => '-', 'email' => strtolower(preg_replace('/[^A-Za-z]/', '', $supplier)).'@example.com', 'address' => '-', 'status' => 'Active']
+            );
+
             foreach ($items as $index => [$name, $category, $price, $cost, $minimum, $opening, $movements]) {
                 $number++;
 
@@ -96,6 +103,8 @@ class StockInventorySeeder extends Seeder
                     'description' => 'Supplier: '.$supplier.' | Cost: RM'.number_format($cost, 2),
                     'is_available' => $opening > 0,
                 ]);
+
+                $vendor->products()->syncWithoutDetaching([$product->product_id]);
 
                 $batchNumber = $prefix.'-'.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT);
 

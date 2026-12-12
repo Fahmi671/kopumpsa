@@ -7,6 +7,11 @@
 @push('styles')
 <style>
 .report-letterhead { display: none; }
+.stat-green .stat-number { color: var(--green); }
+.stat-yellow .stat-number, .pill-yellow { color: #8a6100; }
+.stat-red .stat-number { color: var(--red); }
+/* The report prints itself, and browsers drop background colours unless told to keep them. */
+.pill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 @media print {
   .report-letterhead {
     display: block; margin-bottom: 18px; padding-bottom: 14px;
