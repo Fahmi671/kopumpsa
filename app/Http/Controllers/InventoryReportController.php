@@ -75,14 +75,16 @@ class InventoryReportController extends Controller
 
     private function fetchExpiryRecords(array $filters)
     {
-        $query = ExpiryRecord::select(['expiry_id', 'product_id', 'batch_number', 'quantity', 'expiry_date'])
+        $query = ExpiryRecord::select(['expiry_id', 'movement_id', 'expiry_date'])
+            ->withQuantity()
             ->with([
-                'product:product_id,category_id,product_name',
-                'product.category:category_id,category_name',
+                'movement:movement_id,product_id,batch_number',
+                'movement.product:product_id,category_id,product_name',
+                'movement.product.category:category_id,category_name',
             ]);
 
         if ($filters['category_id']) {
-            $query->whereHas('product', fn ($p) => $p->where('category_id', $filters['category_id']));
+            $query->whereHas('movement.product', fn ($p) => $p->where('category_id', $filters['category_id']));
         }
 
         if ($filters['date_from']) {
@@ -106,7 +108,7 @@ class InventoryReportController extends Controller
     {
         $query = Product::select(['product_id', 'category_id', 'product_name', 'minimum_stock_level'])
             ->with(['category:category_id,category_name'])
-            ->withSum('expiryRecords as current_quantity', 'quantity');
+            ->withStockQuantity();
 
         if ($categoryId) {
             $query->where('category_id', $categoryId);

@@ -4,6 +4,17 @@
 @section('page', 'products')
 @section('page-title', 'Products')
 
+@push('styles')
+<style>
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.pager-pages { display: flex; flex-wrap: wrap; gap: 6px; }
+.pager-button { display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; color: inherit; text-decoration: none; font-size: 13px; }
+a.pager-button:hover { background: #EFF8F7; }
+.pager-button.active { background: var(--orange-dark); border-color: var(--orange-dark); color: white; font-weight: 600; }
+.pager-button.disabled { color: #b5bcc4; background: #F4F8F8; }
+</style>
+@endpush
+
 @section('content')
 
 @if(session('success'))
@@ -243,13 +254,38 @@
 
 
         {{-- Pagination --}}
-        @if($products->hasPages())
+        <div class="pager">
 
-            <div style="margin-top: 20px;">
-                {{ $products->links() }}
-            </div>
+            <span class="helper">
+                Showing {{ $products->firstItem() ?? 0 }} to {{ $products->lastItem() ?? 0 }} of {{ $products->total() }} products
+            </span>
 
-        @endif
+            <nav class="pager-pages" aria-label="Product pages">
+
+                @if($products->onFirstPage())
+                    <span class="pager-button disabled">‹</span>
+                @else
+                    <a class="pager-button" href="{{ $products->previousPageUrl() }}" aria-label="Previous page">‹</a>
+                @endif
+
+                {{-- ponytail: lists every page; add ellipses if the list ever runs to dozens of pages. --}}
+                @foreach($products->getUrlRange(1, $products->lastPage()) as $page => $url)
+                    @if($page === $products->currentPage())
+                        <span class="pager-button active" aria-current="page">{{ $page }}</span>
+                    @else
+                        <a class="pager-button" href="{{ $url }}">{{ $page }}</a>
+                    @endif
+                @endforeach
+
+                @if($products->hasMorePages())
+                    <a class="pager-button" href="{{ $products->nextPageUrl() }}" aria-label="Next page">›</a>
+                @else
+                    <span class="pager-button disabled">›</span>
+                @endif
+
+            </nav>
+
+        </div>
 
     </div>
 

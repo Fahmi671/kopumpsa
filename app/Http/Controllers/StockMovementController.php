@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\StockException;
 use App\Http\Requests\StockMovementRequest;
-use App\Models\ExpiryRecord;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Services\StockService;
@@ -62,7 +61,7 @@ class StockMovementController extends Controller
     {
         return response()->json([
             'message' => $exception->getMessage(),
-            'errors' => [$exception->field => [$exception->getMessage()]],
+            'errors' => ['quantity' => [$exception->getMessage()]],
         ], 422);
     }
 
@@ -86,16 +85,15 @@ class StockMovementController extends Controller
 
     private function movements()
     {
-        return StockMovement::with('expiryRecord.product')
+        return StockMovement::with('product')
             ->orderByDesc('movement_date')
             ->orderByDesc('movement_id')
             ->get()
             ->map(fn (StockMovement $movement) => [
                 'id' => $movement->movement_id,
-                'expiry_id' => $movement->expiry_id,
                 'date' => $movement->movement_date->format('Y-m-d'),
-                'product' => $movement->expiryRecord->product->product_name,
-                'batch' => $movement->expiryRecord->batch_number,
+                'product' => $movement->product->product_name,
+                'batch' => $movement->batch_number,
                 'type' => $movement->movement_type,
                 'qty' => (int) $movement->quantity,
                 'note' => $movement->note ?? '',
@@ -105,11 +103,13 @@ class StockMovementController extends Controller
 
     private function batches()
     {
-        return ExpiryRecord::with('product')
+        return StockMovement::batches()
+            ->with('product')
             ->get()
-            ->sortBy(fn (ExpiryRecord $batch) => $batch->product->product_name)
-            ->map(fn (ExpiryRecord $batch) => [
-                'expiry_id' => $batch->expiry_id,
+            ->sortBy(fn (StockMovement $batch) => [$batch->product->product_name, $batch->batch_number])
+            ->map(fn (StockMovement $batch) => [
+                'product_id' => $batch->product_id,
+                'batch_number' => $batch->batch_number,
                 'label' => $batch->product->product_name.' – '.$batch->batch_number,
                 'product' => $batch->product->product_name,
             ])

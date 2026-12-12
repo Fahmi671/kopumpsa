@@ -57,7 +57,7 @@
                   type="button"
                   data-edit-expiry
                   data-id="{{ $record->expiry_id }}"
-                  data-product-id="{{ $record->product_id }}"
+                  data-product="{{ $record->product->product_name }}"
                   data-batch="{{ $record->batch_number }}"
                   data-quantity="{{ $record->quantity }}"
                   data-expiry="{{ $record->expiry_date->format('Y-m-d') }}"
@@ -88,7 +88,7 @@
 <script>
 document.addEventListener("DOMContentLoaded", () => {
 
-  const products = @json($products);
+  const batches = @json($batches);
   const csrfToken = @json(csrf_token());
   const expiryUrl = @json(url('/expiry-records'));
 
@@ -115,23 +115,35 @@ document.addEventListener("DOMContentLoaded", () => {
     return result;
   }
 
+  const readOnly = (label, value) =>
+    `<div class="field"><label>${label}</label><input value="${UI.escapeHtml(value)}" data-show="${label}" disabled></div>`;
+
+  /* No record = add (pick a batch that has no record yet). With a record = change its date only. */
   function openForm(record = null) {
 
     const edit = Boolean(record);
 
-    const productOptions = products.map(product => ({
-      value: product.product_id,
-      label: product.product_name
-    }));
+    if (!edit && !batches.length) {
+      UI.showToast("No batch is waiting for an expiry date. Record a Stock In first.");
+      return;
+    }
+
+    const products = [...new Map(batches.map(b => [b.product_id, { value: b.product_id, label: b.product }])).values()];
+
+    const batchFields = edit
+      ? `${readOnly("Product", record.product)}${readOnly("Batch Number", record.batch_number)}`
+      : `${UI.selectField("Product", "product_id", products, products[0].value)}
+         <div class="field"><label>Batch Number *</label><select name="batch_number" required></select></div>`;
 
     const body = `<div class="form-grid">
-      ${UI.selectField("Product", "product_id", productOptions, record?.product_id || (productOptions[0]?.value ?? ""))}
-      ${UI.field("Batch Number", "batch_number", record?.batch_number || "")}
-      ${UI.field("Quantity", "quantity", record?.quantity ?? 0, "number", true, 'min="0" step="1"')}
+      ${batchFields}
+      ${readOnly("Quantity", edit ? record.quantity : "")}
+      <div></div>
       ${UI.field("Expiry Date", "expiry_date", record?.expiry_date || "", "date")}
+      <div class="field"><label>Status</label><div data-status></div></div>
     </div>`;
 
-    UI.showModal(
+    const modal = UI.showModal(
       edit ? "Edit Expiry Record" : "Add Expiry Record",
       body,
       edit ? "Update Record" : "Save Record",
@@ -151,6 +163,34 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     );
+
+    const dateInput = modal.querySelector('[name="expiry_date"]');
+    const showStatus = () => {
+      modal.querySelector('[data-status]').innerHTML = dateInput.value
+        ? UI.statusPill(UI.expiryStatus({ expiry: dateInput.value }))
+        : "—";
+    };
+    dateInput.addEventListener("input", showStatus);
+    showStatus();
+
+    if (edit) return;
+
+    const productSelect = modal.querySelector('[name="product_id"]');
+    const batchSelect = modal.querySelector('[name="batch_number"]');
+    const showQuantity = () => {
+      const batch = batches.find(b => String(b.product_id) === productSelect.value && b.batch_number === batchSelect.value);
+      modal.querySelector('[data-show="Quantity"]').value = batch?.quantity ?? "";
+    };
+    const showBatches = () => {
+      batchSelect.innerHTML = batches
+        .filter(b => String(b.product_id) === productSelect.value)
+        .map(b => `<option value="${UI.escapeHtml(b.batch_number)}">${UI.escapeHtml(b.batch_number)}</option>`)
+        .join("");
+      showQuantity();
+    };
+    productSelect.addEventListener("change", showBatches);
+    batchSelect.addEventListener("change", showQuantity);
+    showBatches();
   }
 
   $("#addExpiryRecord")?.addEventListener("click", () => openForm());
@@ -159,7 +199,7 @@ document.addEventListener("DOMContentLoaded", () => {
     button.addEventListener("click", () => {
       openForm({
         id: button.dataset.id,
-        product_id: button.dataset.productId,
+        product: button.dataset.product,
         batch_number: button.dataset.batch,
         quantity: button.dataset.quantity,
         expiry_date: button.dataset.expiry

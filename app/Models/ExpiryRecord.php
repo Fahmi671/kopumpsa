@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 
+/** An expiry date that staff added to a batch. Product, batch number and quantity come from its stock movements. */
 class ExpiryRecord extends Model
 {
     use HasFactory;
@@ -16,9 +17,7 @@ class ExpiryRecord extends Model
     protected $primaryKey = 'expiry_id';
 
     protected $fillable = [
-        'product_id',
-        'batch_number',
-        'quantity',
+        'movement_id',
         'expiry_date',
     ];
 
@@ -29,14 +28,43 @@ class ExpiryRecord extends Model
         ];
     }
 
-    public function product(): BelongsTo
+    /** The Stock In that the date is linked to. */
+    public function movement(): BelongsTo
     {
-        return $this->belongsTo(Product::class, 'product_id', 'product_id');
+        return $this->belongsTo(StockMovement::class, 'movement_id', 'movement_id');
     }
 
-    public function stockMovements(): HasMany
+    /** Selects the batch quantity together with the records, so lists need no query per row. */
+    public function scopeWithQuantity(Builder $query): void
     {
-        return $this->hasMany(StockMovement::class, 'expiry_id', 'expiry_id');
+        $query->addSelect(['quantity' => StockMovement::query()
+            ->from('stock_movements as m')
+            ->join('stock_movements as s', fn ($join) => $join
+                ->on('s.product_id', '=', 'm.product_id')
+                ->on('s.batch_number', '=', 'm.batch_number'))
+            ->whereColumn('s.movement_id', 'expiry_records.movement_id')
+            ->selectRaw(StockMovement::netSum('m'))]);
+    }
+
+    public function getProductAttribute(): Product
+    {
+        return $this->movement->product;
+    }
+
+    public function getProductIdAttribute(): int
+    {
+        return (int) $this->movement->product_id;
+    }
+
+    public function getBatchNumberAttribute(): string
+    {
+        return $this->movement->batch_number;
+    }
+
+    public function getQuantityAttribute(): int
+    {
+        return (int) ($this->attributes['quantity']
+            ?? StockMovement::batchQuantity($this->product_id, $this->batch_number));
     }
 
     /** Signed day count until expiry; negative means overdue. */

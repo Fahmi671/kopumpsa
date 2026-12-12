@@ -44,7 +44,7 @@ class InventoryController extends Controller
     private function products()
     {
         return Product::with('category')
-            ->withSum('expiryRecords', 'quantity')
+            ->withStockQuantity()
             ->orderBy('product_name')
             ->get()
             ->map(fn (Product $product) => [

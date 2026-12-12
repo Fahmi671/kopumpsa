@@ -42,12 +42,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const isEdit = Boolean(movement);
     const typeField = UI.selectField("Movement Type","movement_type",["Stock In","Stock Out"].map(x=>({value:x,label:x})),movement?.type || "Stock In");
     const rest = `${UI.field("Quantity","quantity",movement?.qty ?? "","number",true,'min="1" step="1"')}${UI.field("Date","movement_date",movement?.date || new Date().toISOString().slice(0,10),"date")}<div class="field full"><label>Note</label><input name="note" value="${UI.escapeHtml(movement?.note || "")}" placeholder="Supplier delivery or sold at counter"></div>`;
-    /* Edit: the product and batch stay the same. Record: Stock In needs a batch number and expiry date, Stock Out picks an existing batch. */
+    /* Edit: the product and batch stay the same. Record: Stock In needs a batch number, Stock Out picks an existing batch. */
     const productFields = isEdit
-      ? `<input type="hidden" name="expiry_id" value="${movement.expiry_id}">`
-      : `<div data-group="in" style="display:contents">${UI.selectField("Product","product_id",products.map(p => ({value:p.product_id,label:p.name})),products[0]?.product_id)}${UI.field("Batch Number","batch_number","","text",true,'placeholder="e.g. DLY-006" maxlength="255"')}${UI.field("Expiry Date","expiry_date","","date")}</div><div data-group="out" style="display:none">${UI.selectField("Product (Batch)","expiry_id",batches.map(b => ({value:b.expiry_id,label:b.label})),batches[0]?.expiry_id)}</div>`;
+      ? ""
+      : `<div data-group="in" style="display:contents">${UI.selectField("Product","product_id",products.map(p => ({value:p.product_id,label:p.name})),products[0]?.product_id)}${UI.field("Batch Number","batch_number","","text",true,'placeholder="e.g. DLY-006" maxlength="255"')}</div><div data-group="out" style="display:none">${UI.selectField("Product (Batch)","batch_key",batches.map((b, i) => ({value:i,label:b.label})),0)}</div>`;
     const body = `<div class="form-grid">${typeField}${productFields}${rest}</div>`;
     const wrapper = StockApp.openForm(isEdit ? "Edit Stock Movement" : "Record Stock Movement", body, isEdit ? "Update Movement" : "Record Movement", async values => {
+      const batch = batches[values.batch_key];
+      if (batch) { values.product_id = batch.product_id; values.batch_number = batch.batch_number; }
       const result = isEdit
         ? await StockApp.request("PUT", urls.item(movement.id), values)
         : await StockApp.request("POST", urls.store, values);

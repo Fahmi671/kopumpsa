@@ -5,25 +5,26 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\ExpiryRecord;
 use App\Models\Product;
+use App\Models\StockMovement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ExpiryRecordController extends Controller
 {
     public function index(Request $request)
     {
-        $query = ExpiryRecord::with('product.category');
+        $query = ExpiryRecord::withQuantity()->with('movement.product.category');
 
         if ($search = $request->query('search')) {
-            $query->where(function ($q) use ($search) {
+            $query->whereHas('movement', function ($q) use ($search) {
                 $q->where('batch_number', 'like', "%{$search}%")
                     ->orWhereHas('product', fn ($p) => $p->where('product_name', 'like', "%{$search}%"));
             });
         }
 
         if ($categoryId = $request->query('category_id')) {
-            $query->whereHas('product', fn ($p) => $p->where('category_id', $categoryId));
+            $query->whereHas('movement.product', fn ($p) => $p->where('category_id', $categoryId));
         }
 
         $records = $query->orderBy('expiry_date')->get();
@@ -35,7 +36,14 @@ class ExpiryRecordController extends Controller
         return view('expiry_inventory_reporting.manageexpiryrecords', [
             'records' => $records,
             'categories' => Category::orderBy('category_name')->get(),
-            'products' => Product::orderBy('product_name')->get(['product_id', 'product_name']),
+            'batches' => $this->batchesWithoutRecord()
+                ->map(fn (StockMovement $batch) => [
+                    'product_id' => $batch->product_id,
+                    'product' => $batch->product->product_name,
+                    'batch_number' => $batch->batch_number,
+                    'quantity' => (int) $batch->quantity,
+                ])
+                ->values(),
             'stats' => ExpiryRecord::statusCounts(),
             'filters' => $request->only(['search', 'category_id', 'status']),
         ]);
@@ -43,9 +51,26 @@ class ExpiryRecordController extends Controller
 
     public function store(Request $request)
     {
-        $data = $this->validateData($request);
+        $data = $request->validate([
+            'product_id' => ['required', 'integer', 'exists:products,product_id'],
+            'batch_number' => ['required', 'string', 'max:255'],
+            'expiry_date' => ['required', 'date'],
+        ]);
 
-        DB::transaction(fn () => ExpiryRecord::create($data));
+        DB::transaction(function () use ($data) {
+            Product::lockForUpdate()->findOrFail($data['product_id']);
+
+            $batch = $this->batchesWithoutRecord()->first(fn (StockMovement $batch) => $batch->product_id == $data['product_id']
+                && strcasecmp($batch->batch_number, $data['batch_number']) === 0);
+
+            if (! $batch) {
+                throw ValidationException::withMessages([
+                    'batch_number' => 'Choose a batch that has stock from a Stock In and no expiry record yet.',
+                ]);
+            }
+
+            ExpiryRecord::create(['movement_id' => $batch->stock_in_id, 'expiry_date' => $data['expiry_date']]);
+        });
         ExpiryRecord::bumpReportCacheVersion();
 
         if ($request->wantsJson()) {
@@ -55,11 +80,10 @@ class ExpiryRecordController extends Controller
         return redirect()->route('expiry.index')->with('status', 'Expiry record added.');
     }
 
+    /** Only the date can be changed; product, batch and quantity belong to Stock Movements. */
     public function update(Request $request, ExpiryRecord $expiry_record)
     {
-        $data = $this->validateData($request, $expiry_record);
-
-        DB::transaction(fn () => $expiry_record->update($data));
+        $expiry_record->update($request->validate(['expiry_date' => ['required', 'date']]));
         ExpiryRecord::bumpReportCacheVersion();
 
         if ($request->wantsJson()) {
@@ -69,9 +93,10 @@ class ExpiryRecordController extends Controller
         return redirect()->route('expiry.index')->with('status', 'Expiry record updated.');
     }
 
+    /** Removes the expiry record only. Stock movements are not touched. */
     public function destroy(Request $request, ExpiryRecord $expiry_record)
     {
-        DB::transaction(fn () => $expiry_record->delete());
+        $expiry_record->delete();
         ExpiryRecord::bumpReportCacheVersion();
 
         if ($request->wantsJson()) {
@@ -81,18 +106,16 @@ class ExpiryRecordController extends Controller
         return redirect()->route('expiry.index')->with('status', 'Expiry record deleted.');
     }
 
-    private function validateData(Request $request, ?ExpiryRecord $record = null): array
+    /** Batches with a Stock In and stock left that have no expiry record yet. */
+    private function batchesWithoutRecord()
     {
-        return $request->validate([
-            'product_id' => ['required', 'exists:products,product_id'],
-            'batch_number' => [
-                'required', 'string', 'max:255',
-                Rule::unique('expiry_records', 'batch_number')
-                    ->where('product_id', $request->input('product_id'))
-                    ->ignore($record?->expiry_id, 'expiry_id'),
-            ],
-            'quantity' => ['required', 'integer', 'min:0'],
-            'expiry_date' => ['required', 'date'],
-        ]);
+        $key = fn (StockMovement $movement) => $movement->product_id.'|'.mb_strtolower($movement->batch_number);
+        $dated = ExpiryRecord::with('movement')->get()->map(fn (ExpiryRecord $record) => $key($record->movement))->flip();
+
+        return StockMovement::batches()
+            ->with('product')
+            ->get()
+            ->filter(fn (StockMovement $batch) => $batch->stock_in_id && $batch->quantity > 0 && ! $dated->has($key($batch)))
+            ->sortBy(fn (StockMovement $batch) => [$batch->product->product_name, $batch->batch_number]);
     }
 }

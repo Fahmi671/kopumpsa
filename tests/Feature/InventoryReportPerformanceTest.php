@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\ExpiryRecord;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -20,6 +21,8 @@ class InventoryReportPerformanceTest extends TestCase
     {
         $category = Category::create(['category_name' => 'Perf Test Category']);
 
+        $user = User::create(['username' => 'perfseed', 'password' => Hash::make('password')]);
+
         for ($i = 1; $i <= 20; $i++) {
             $product = Product::create([
                 'category_id' => $category->category_id,
@@ -31,10 +34,17 @@ class InventoryReportPerformanceTest extends TestCase
             ]);
 
             for ($b = 1; $b <= 5; $b++) {
-                ExpiryRecord::create([
+                $movement = StockMovement::create([
                     'product_id' => $product->product_id,
                     'batch_number' => "PERF{$i}-B{$b}",
+                    'user_id' => $user->user_id,
+                    'movement_type' => 'Stock In',
                     'quantity' => 10,
+                    'movement_date' => now()->toDateString(),
+                ]);
+
+                ExpiryRecord::create([
+                    'movement_id' => $movement->movement_id,
                     'expiry_date' => now()->addDays($i + $b)->toDateString(),
                 ]);
             }
@@ -80,7 +90,8 @@ class InventoryReportPerformanceTest extends TestCase
         fwrite(STDERR, "\n  [evidence] queries with with('product.category') eager loading: {$withEagerLoad}\n");
         fwrite(STDERR, "  [evidence] queries if product were loaded one-by-one (N+1) for 100 records: {$naiveCount}\n");
 
-        $this->assertLessThan(10, $withEagerLoad, 'Eager-loaded report should need only a handful of queries, not one per record.');
+        // Product is reached through the batch's stock movement, so there is one more eager load.
+        $this->assertLessThan(12, $withEagerLoad, 'Eager-loaded report should need only a handful of queries, not one per record.');
         $this->assertGreaterThan(90, $naiveCount, 'The N+1 comparison should show roughly one query per record.');
     }
 

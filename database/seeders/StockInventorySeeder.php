@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
-use App\Models\ExpiryRecord;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -11,6 +10,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Real items sold at the FK KOOP, grouped by supplier.
+ * No expiry records are created: staff add them in Expiry Date Monitoring.
  * Every quantity is the total of its Stock In minus its Stock Out records.
  * Use "php artisan migrate:fresh --seed" so that no old data stays in the database.
  */
@@ -26,21 +26,21 @@ class StockInventorySeeder extends Seeder
 
         // name, category, selling price, cost price, minimum level, opening stock, later movements [type, quantity, days ago]
         $suppliers = [
-            ["Daily's", 'DLY', 5, [
+            ["Daily's", 'DLY', [
                 ['Strawberry Roll', 'Bread & Bakery', 1.10, 0.92, 10, 0, []],
                 ['Sweet Corn Roll', 'Bread & Bakery', 1.10, 0.92, 10, 16, [['Stock Out', 4, 1]]],
                 ['Banana Choc Coated', 'Bread & Bakery', 1.30, 1.10, 10, 8, []],
                 ['Blueberry Lychee Roll', 'Bread & Bakery', 1.50, 1.23, 10, 20, [['Stock Out', 6, 1]]],
                 ['Butter Sugar Bun 4pcs', 'Bread & Bakery', 4.00, 3.35, 5, 10, [['Stock Out', 3, 2]]],
             ]],
-            ['Gardenia', 'GDN', 6, [
+            ['Gardenia', 'GDN', [
                 ['Gardenia Fluffy 6 Buns Red Bean', 'Bread & Bakery', 4.20, 3.53, 5, 8, []],
                 ['Gardenia O.C White', 'Bread & Bakery', 3.00, 2.55, 10, 12, [['Stock Out', 5, 1]]],
                 ['Gardenia Puazz Black Pepper', 'Bread & Bakery', 1.60, 1.28, 10, 18, []],
                 ['Gardenia Puazz Sambal Mackerel', 'Bread & Bakery', 2.60, 2.08, 10, 6, []],
                 ['Gardenia Quick Bites Black Forest', 'Bread & Bakery', 1.70, 1.36, 10, 14, []],
             ]],
-            ['SK Mahkota', 'SKM', 120, [
+            ['SK Mahkota', 'SKM', [
                 ['Choco Mucho Peanut Butter', 'Snacks & Confectionery', 1.00, 0.70, 10, 30, [['Stock Out', 8, 3]]],
                 ['Mr. Potato Barbecue Botol', 'Snacks & Confectionery', 5.80, 4.48, 10, 14, []],
                 ['Mentos Roll Fruit', 'Snacks & Confectionery', 1.90, 1.43, 10, 24, []],
@@ -51,7 +51,7 @@ class StockInventorySeeder extends Seeder
                 ['DL UHT Full Cream 1L', 'Dairy & UHT Milk', 9.00, 6.79, 10, 12, []],
                 ['Chipsmore Mini Double Choc', 'Snacks & Confectionery', 2.80, 2.18, 10, 14, []],
             ]],
-            ['Merison', 'MRS', 200, [
+            ['Merison', 'MRS', [
                 ['100 Plus 500ml Active', 'Drinks', 2.70, 1.74, 15, 7, []],
                 ['100 Plus Can 325ml Original', 'Drinks', 2.00, 1.46, 15, 24, []],
                 ['100 Plus 500ml Zero Grape', 'Drinks', 2.70, 1.74, 15, 24, []],
@@ -61,7 +61,7 @@ class StockInventorySeeder extends Seeder
                 ['F&N Est Cola 280ml', 'Drinks', 1.00, 0.82, 20, 30, []],
                 ['F&N Seasons 380ml Soya', 'Drinks', 2.30, 1.76, 10, 14, []],
             ]],
-            ['Uncle Gan', 'UNG', 1825, [
+            ['Uncle Gan', 'UNG', [
                 ['Gam Gajah 3 Second', 'Stationery', 2.90, 2.00, 5, 12, []],
                 ['Gam Kaut LA188 20ml', 'Stationery', 3.90, 3.00, 5, 8, []],
                 ['Gam Roller', 'Stationery', 1.50, 1.15, 10, 12, []],
@@ -73,7 +73,7 @@ class StockInventorySeeder extends Seeder
                 ['Masking Tape 18mm', 'Stationery', 3.50, 2.50, 10, 12, []],
                 ['Mini Stapler Acura', 'Stationery', 3.40, 2.50, 10, 12, []],
             ]],
-            ['CLF', 'CLF', 365, [
+            ['CLF', 'CLF', [
                 ['Doublemint Blackcurrant', 'Snacks & Confectionery', 6.60, 5.10, 10, 14, []],
                 ['Doublemint Gold', 'Snacks & Confectionery', 3.90, 3.00, 10, 4, []],
                 ['Doublemint Tube Strawberry', 'Snacks & Confectionery', 3.10, 2.40, 10, 14, []],
@@ -84,7 +84,7 @@ class StockInventorySeeder extends Seeder
 
         $number = 0;
 
-        foreach ($suppliers as [$supplier, $prefix, $expiryDays, $items]) {
+        foreach ($suppliers as [$supplier, $prefix, $items]) {
             foreach ($items as $index => [$name, $category, $price, $cost, $minimum, $opening, $movements]) {
                 $number++;
 
@@ -97,12 +97,9 @@ class StockInventorySeeder extends Seeder
                     'is_available' => $opening > 0,
                 ]);
 
-                $batch = ExpiryRecord::firstOrCreate(
-                    ['product_id' => $product->product_id, 'batch_number' => $prefix.'-'.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT)],
-                    ['quantity' => 0, 'expiry_date' => now()->addDays($expiryDays)->toDateString()]
-                );
+                $batchNumber = $prefix.'-'.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT);
 
-                if (StockMovement::where('expiry_id', $batch->expiry_id)->exists()) {
+                if (StockMovement::where('product_id', $product->product_id)->where('batch_number', $batchNumber)->exists()) {
                     continue; // already seeded
                 }
 
@@ -114,17 +111,15 @@ class StockInventorySeeder extends Seeder
 
                 foreach ($all as [$type, $quantity, $daysAgo, $note]) {
                     StockMovement::create([
-                        'expiry_id' => $batch->expiry_id,
+                        'product_id' => $product->product_id,
+                        'batch_number' => $batchNumber,
                         'user_id' => $staff->user_id,
                         'movement_type' => $type,
                         'quantity' => $quantity,
                         'movement_date' => now()->subDays($daysAgo)->toDateString(),
                         'note' => $note,
                     ]);
-                    $batch->quantity += $type === 'Stock In' ? $quantity : -$quantity;
                 }
-
-                $batch->save();
             }
         }
     }

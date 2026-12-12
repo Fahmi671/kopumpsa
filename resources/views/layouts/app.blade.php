@@ -254,7 +254,7 @@ tbody tr:hover { background: #f7f9fc; }
 <div id="toast" class="toast hidden"></div>
 @php
   try {
-      $dashboardProducts = \App\Models\Product::withSum('expiryRecords as current_quantity', 'quantity')
+      $dashboardProducts = \App\Models\Product::withStockQuantity()
           ->get()
           ->map(fn ($product) => [
               'qty' => (int) ($product->current_quantity ?? 0),
@@ -268,12 +268,12 @@ tbody tr:hover { background: #f7f9fc; }
       $dashboardExpiryRecords = \App\Models\ExpiryRecord::get(['expiry_date'])
           ->map(fn ($record) => ['expiry' => $record->expiry_date->format('Y-m-d')]);
 
-      $dashboardMovements = \App\Models\StockMovement::with('expiryRecord.product')
+      $dashboardMovements = \App\Models\StockMovement::with('product')
           ->orderBy('movement_date', 'desc')
           ->orderBy('movement_id', 'desc')
           ->get()
           ->map(fn ($movement) => [
-              'product' => $movement->expiryRecord?->product?->product_name ?? '—',
+              'product' => $movement->product?->product_name ?? '—',
           ]);
   } catch (\Illuminate\Database\QueryException $e) {
       // The widget data is informational only; a database hiccup on another

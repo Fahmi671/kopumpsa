@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,9 +39,17 @@ class Product extends Model
         return $this->belongsTo(Category::class, 'category_id', 'category_id');
     }
 
-    public function expiryRecords(): HasMany
+    public function stockMovements(): HasMany
     {
-        return $this->hasMany(ExpiryRecord::class, 'product_id', 'product_id');
+        return $this->hasMany(StockMovement::class, 'product_id', 'product_id');
+    }
+
+    /** Selects every product's stock as current_quantity. */
+    public function scopeWithStockQuantity(Builder $query): void
+    {
+        $query->addSelect(['current_quantity' => StockMovement::query()
+            ->selectRaw(StockMovement::netSum())
+            ->whereColumn('stock_movements.product_id', 'products.product_id')]);
     }
 
     public function suppliers(): BelongsToMany
@@ -71,11 +80,11 @@ class Product extends Model
     /** Total quantity of all batches of this product. */
     public function getStockQuantityAttribute(): int
     {
-        if (array_key_exists('expiry_records_sum_quantity', $this->attributes)) {
-            return (int) $this->attributes['expiry_records_sum_quantity'];
+        if (array_key_exists('current_quantity', $this->attributes)) {
+            return (int) $this->attributes['current_quantity'];
         }
 
-        return (int) $this->expiryRecords()->sum('quantity');
+        return (int) $this->stockMovements()->selectRaw(StockMovement::netSum().' as net')->value('net');
     }
 
     /** The status is calculated, so staff cannot type or change it. */
@@ -87,7 +96,7 @@ class Product extends Model
     /** Counts of every product by stock status, for the stock-report stat cards. */
     public static function stockStatusCounts(): array
     {
-        $products = static::withSum('expiryRecords as current_quantity', 'quantity')->get();
+        $products = static::withStockQuantity()->get();
         $counts = ['In Stock' => 0, 'Low Stock' => 0, 'Out of Stock' => 0];
 
         foreach ($products as $product) {

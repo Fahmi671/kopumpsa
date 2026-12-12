@@ -26,10 +26,9 @@ class StockUsabilityTest extends TestCase
 
     private function save($quantity)
     {
-        $batch = Product::where('product_name', 'Gardenia O.C White')->first()->expiryRecords()->first();
-
         return $this->postJson('/stock-movements', [
-            'expiry_id' => $batch->expiry_id,
+            'product_id' => Product::where('product_name', 'Gardenia O.C White')->first()->product_id,
+            'batch_number' => 'GDN-002',
             'movement_type' => 'Stock In',
             'quantity' => $quantity,
             'movement_date' => now()->toDateString(),
@@ -86,7 +85,7 @@ class StockUsabilityTest extends TestCase
         $this->assertNull(Product::find($eggs->product_id));
     }
 
-    public function test_stock_in_without_batch_number_and_expiry_date_shows_messages(): void
+    public function test_stock_in_without_batch_number_shows_message(): void
     {
         $product = Product::where('product_name', 'Gardenia O.C White')->first();
 
@@ -97,7 +96,6 @@ class StockUsabilityTest extends TestCase
             'movement_date' => now()->toDateString(),
         ])->assertStatus(422)->assertJson(['errors' => [
             'batch_number' => ['Please enter the batch number.'],
-            'expiry_date' => ['Please enter the expiry date.'],
         ]]);
     }
 
