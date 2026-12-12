@@ -77,7 +77,7 @@ class InventoryReportController extends Controller
     {
         $query = ExpiryRecord::select(['expiry_id', 'product_id', 'batch_number', 'quantity', 'expiry_date'])
             ->with([
-                'product:product_id,category_id,product_name,unit',
+                'product:product_id,category_id,product_name',
                 'product.category:category_id,category_name',
             ]);
 
@@ -104,7 +104,7 @@ class InventoryReportController extends Controller
 
     private function fetchStockRecords(string $reportCategory, ?string $categoryId)
     {
-        $query = Product::select(['product_id', 'category_id', 'product_name', 'unit', 'minimum_stock_level'])
+        $query = Product::select(['product_id', 'category_id', 'product_name', 'minimum_stock_level'])
             ->with(['category:category_id,category_name'])
             ->withSum('expiryRecords as current_quantity', 'quantity');
 

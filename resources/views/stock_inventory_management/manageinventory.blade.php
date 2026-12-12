@@ -6,7 +6,7 @@
 
 @section('content')
 <div class="stat-grid" id="productStats"></div>
-<section class="card panel"><div class="toolbar"><div class="search"><input id="searchStock" placeholder="Search product name..."></div><select id="filterProductCategory"><option value="">All categories</option>@foreach ($categories as $category)<option>{{ $category->category_name }}</option>@endforeach</select><select id="filterProductStatus"><option value="">All status</option><option>In Stock</option><option>Low Stock</option><option>Out of Stock</option></select><button class="button button-primary" id="addProduct">＋ New Product</button></div><div id="productsTable"></div></section>
+<section class="card panel"><div class="toolbar"><div class="search"><input id="searchStock" placeholder="Search product name..."></div><select id="filterProductCategory"><option value="">All categories</option>@foreach ($categories as $category)<option>{{ $category->category_name }}</option>@endforeach</select><select id="filterProductStatus"><option value="">All status</option><option>In Stock</option><option>Low Stock</option><option>Out of Stock</option></select></div><div id="productsTable"></div></section>
 @endsection
 
 @include('stock_inventory_management._stock_helpers')
@@ -16,8 +16,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   let products = @json($products);
   const CATEGORIES = @json($categories);
-  const UNITS = @json($units);
-  const urls = { store: "{{ route('inventory.store') }}", item: id => `{{ url('/inventory') }}/${id}` };
+  const urls = { item: id => `{{ url('/inventory') }}/${id}` };
 
   const drawStats = () => {
     const total = products.length;
@@ -36,20 +35,15 @@ document.addEventListener("DOMContentLoaded", () => {
     $("#productsTable").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Stock Level</th><th>Min. Level</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(i => {
       const percent = Math.max(0, Math.min(100, i.qty / Math.max(i.min * 2, 1) * 100));
       const meterClass = i.status === "Out of Stock" ? "meter-zero" : i.status === "Low Stock" ? "meter-low" : "";
-      return `<tr><td><strong>${UI.escapeHtml(i.name)}</strong></td><td>${UI.escapeHtml(i.category)}</td><td>${i.qty} ${UI.escapeHtml(i.unit)}<div class="meter ${meterClass}"><span style="width:${percent}%"></span></div></td><td>${i.min} ${UI.escapeHtml(i.unit)}</td><td>${UI.statusPill(i.status)}</td><td><div class="actions"><button class="button button-secondary button-small" data-edit="${i.id}">Edit</button><button class="button button-danger button-small" data-delete="${i.id}">Delete</button></div></td></tr>`;
+      return `<tr><td><strong>${UI.escapeHtml(i.name)}</strong></td><td>${UI.escapeHtml(i.category)}</td><td>${i.qty}<div class="meter ${meterClass}"><span style="width:${percent}%"></span></div></td><td>${i.min}</td><td>${UI.statusPill(i.status)}</td><td><div class="actions"><button class="button button-secondary button-small" data-edit="${i.id}">Edit</button><button class="button button-danger button-small" data-delete="${i.id}">Delete</button></div></td></tr>`;
     }).join("") || '<tr><td colspan="6" class="empty">No products found.</td></tr>'}</tbody></table></div>`;
   };
 
   function openForm(item) {
-    const isEdit = Boolean(item);
-    const quantityField = isEdit
-      ? `<div class="field"><label>Quantity</label><input value="${item.qty}" disabled><div class="helper">Change the quantity in Stock Movements.</div></div>`
-      : UI.field("Quantity", "quantity", 0, "number", true, 'min="0" step="1"');
-    const body = `<div class="form-grid">${UI.field("Product Name","product_name",item?.name || "")}${UI.selectField("Category","category_id",CATEGORIES.map(x=>({value:x.category_id,label:x.category_name})),item?.category_id || CATEGORIES[0]?.category_id)}${quantityField}${UI.selectField("Unit","unit",UNITS.map(x=>({value:x,label:x})),item?.unit || "unit")}${UI.field("Minimum Stock Level","minimum_stock_level",item?.min ?? 0,"number",true,'min="0" step="1"')}</div>`;
-    StockApp.openForm(isEdit ? "Edit Product" : "Add Product", body, isEdit ? "Update Product" : "Add Product", async values => {
-      const result = isEdit
-        ? await StockApp.request("PUT", urls.item(item.id), values)
-        : await StockApp.request("POST", urls.store, values);
+    const quantityField = `<div class="field"><label>Quantity</label><input value="${item.qty}" disabled><div class="helper">Change the quantity in Stock Movements.</div></div>`;
+    const body = `<div class="form-grid">${UI.field("Product Name","product_name",item.name)}${UI.selectField("Category","category_id",CATEGORIES.map(x=>({value:x.category_id,label:x.category_name})),item.category_id)}${quantityField}${UI.field("Minimum Stock Level","minimum_stock_level",item.min,"number",true,'min="0" step="1"')}</div>`;
+    StockApp.openForm("Edit Product", body, "Update Product", async values => {
+      const result = await StockApp.request("PUT", urls.item(item.id), values);
       if (result.ok) { products = result.data.products; drawTable(); }
       return result;
     });
@@ -66,7 +60,6 @@ document.addEventListener("DOMContentLoaded", () => {
     wrapper.querySelector(".button-primary")?.classList.replace("button-primary", "button-danger");
   }
 
-  $("#addProduct").addEventListener("click", () => openForm());
   $("#searchStock").addEventListener("input", drawTable);
   $("#filterProductCategory").addEventListener("change", drawTable);
   $("#filterProductStatus").addEventListener("change", drawTable);

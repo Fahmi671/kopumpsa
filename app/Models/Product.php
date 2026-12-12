@@ -14,14 +14,11 @@ class Product extends Model
 
     protected $primaryKey = 'product_id';
 
-    public const UNITS = ['unit'];
-
     protected $fillable = [
         'category_id',
         'product_code',
         'product_name',
         'selling_price',
-        'unit',
         'description',
         'is_available',
         'minimum_stock_level',

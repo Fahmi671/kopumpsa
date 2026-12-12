@@ -92,9 +92,13 @@
             <option value="Inactive">Inactive</option>
         </select>
 
-        <button class="button button-primary" id="addSupplier">
-            ＋ Add Supplier
-        </button>
+        @if ($canManageSuppliers)
+            <button class="button button-primary" id="addSupplier">
+                ＋ Add Supplier
+            </button>
+        @else
+            <span class="helper">Staff access: supplier list only.</span>
+        @endif
 
     </div>
 
@@ -123,6 +127,28 @@ document.addEventListener("DOMContentLoaded", () => {
     const csrfToken = @json(csrf_token());
 
     const supplierUrl = @json(url('/suppliers'));
+    const loginUrl = @json(route('login'));
+    const canManageSuppliers = @json($canManageSuppliers);
+
+    // Revalidate a supplier page restored from the browser's Back/Forward cache.
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) window.location.reload();
+    });
+
+    function handleExpiredSession(response) {
+        if (response.status === 401) {
+            window.location.replace(loginUrl);
+            return true;
+        }
+
+        // An expired session/CSRF token requires a fresh page, not a repeated write.
+        if (response.status === 419) {
+            window.location.reload();
+            return true;
+        }
+
+        return false;
+    }
 
     let currentPage = 1;
     const suppliersPerPage = 10;
@@ -147,6 +173,10 @@ document.addEventListener("DOMContentLoaded", () => {
             body: body ? JSON.stringify(body) : null
 
         });
+
+        if (handleExpiredSession(response)) {
+            throw new Error('Your session has expired. Please sign in again if required.');
+        }
 
         const result = await response.json();
 
@@ -241,7 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     </td>
 
                     <td>
-                        <div class="actions">
+                        ${canManageSuppliers ? `<div class="actions">
 
                             <button
                                 class="button button-secondary button-small"
@@ -257,7 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                 Delete
                             </button>
 
-                        </div>
+                        </div>` : '<span class="helper">View only</span>'}
                     </td>
 
                 </tr>
@@ -365,6 +395,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function openForm(supplier = null) {
+
+        if (!canManageSuppliers) return;
 
         const edit = Boolean(supplier);
 
@@ -686,6 +718,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             );
 
+            if (handleExpiredSession(response)) return;
+
             const result = await response.json();
 
             // Check whether access is denied
@@ -788,7 +822,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 6. ADD SUPPLIER BUTTON
     // ==========================================
 
-    $("#addSupplier").addEventListener("click", () => {
+    $("#addSupplier")?.addEventListener("click", () => {
 
         openForm();
 
@@ -841,7 +875,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // EDIT
 
-        if (edit) {
+        if (edit && canManageSuppliers) {
 
             const supplier = data.suppliers.find(
                 s => s.id === Number(edit.dataset.edit)
@@ -854,7 +888,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // DELETE
 
-        if (del) {
+        if (del && canManageSuppliers) {
 
             const supplier = data.suppliers.find(
                 s => s.id === Number(del.dataset.delete)

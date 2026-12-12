@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\Category;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -30,7 +29,6 @@ class ProductController extends Controller
             'product_code' => 'required|string|max:255|unique:products,product_code',
             'category_id' => 'required|exists:categories,category_id',
             'selling_price' => 'required|numeric|min:0',
-            'unit' => ['required', Rule::in(Product::UNITS)],
             'description' => 'nullable|string',
             'is_available' => 'required|boolean',
             'minimum_stock_level' => 'required|integer|min:0',
@@ -52,7 +50,6 @@ class ProductController extends Controller
             'product_code' => 'required|string|max:255|unique:products,product_code,' . $product->product_id . ',product_id',
             'category_id' => 'required|exists:categories,category_id',
             'selling_price' => 'required|numeric|min:0',
-            'unit' => ['required', Rule::in(Product::UNITS)],
             'description' => 'nullable|string',
             'is_available' => 'required|boolean',
             'minimum_stock_level' => 'required|integer|min:0',

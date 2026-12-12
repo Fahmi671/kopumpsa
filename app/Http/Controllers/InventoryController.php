@@ -19,15 +19,7 @@ class InventoryController extends Controller
         return view('stock_inventory_management.manageinventory', [
             'products' => $this->products(),
             'categories' => Category::orderBy('category_name')->get(['category_id', 'category_name']),
-            'units' => Product::UNITS,
         ]);
-    }
-
-    public function store(ProductRequest $request): JsonResponse
-    {
-        $this->stock->createProduct($request->user(), $request->validated());
-
-        return $this->done('Product added');
     }
 
     public function update(ProductRequest $request, Product $product): JsonResponse
@@ -60,7 +52,6 @@ class InventoryController extends Controller
                 'name' => $product->product_name,
                 'category_id' => $product->category_id,
                 'category' => $product->category?->category_name,
-                'unit' => $product->unit,
                 'qty' => $product->stock_quantity,
                 'min' => (int) $product->minimum_stock_level,
                 'status' => $product->stock_status,

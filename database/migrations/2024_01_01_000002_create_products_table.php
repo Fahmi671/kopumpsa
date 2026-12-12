@@ -14,7 +14,6 @@ return new class extends Migration
             $table->string('product_code')->unique();
             $table->string('product_name');
             $table->decimal('selling_price', 8, 2);
-            $table->string('unit');
             $table->string('description')->nullable();
             $table->boolean('is_available')->default(true);
             $table->unsignedInteger('minimum_stock_level');

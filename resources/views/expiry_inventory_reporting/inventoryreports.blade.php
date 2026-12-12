@@ -129,7 +129,7 @@
             <tr>
               <td>{{ $record->batch_number }}</td>
               <td>{{ $record->product->product_name }}</td>
-              <td>{{ $record->quantity }} {{ $record->product->unit }}</td>
+              <td>{{ $record->quantity }}</td>
               <td>{{ $record->product->category->category_name ?? '—' }}</td>
               <td>{{ $record->expiry_date->format('d/m/Y') }}</td>
               <td>{{ $record->days_left_label }}</td>
@@ -155,8 +155,8 @@
             <tr>
               <td>{{ $product->product_name }}</td>
               <td>{{ $product->category->category_name ?? '—' }}</td>
-              <td>{{ $quantity }} {{ $product->unit }}</td>
-              <td>{{ $product->minimum_stock_level }} {{ $product->unit }}</td>
+              <td>{{ $quantity }}</td>
+              <td>{{ $product->minimum_stock_level }}</td>
               <td><span class="pill pill-{{ $stockColor }}">{{ $stockStatus }}</span></td>
             </tr>
           @empty

@@ -26,7 +26,6 @@ class InventoryReportPerformanceTest extends TestCase
                 'product_code' => "PERF{$i}",
                 'product_name' => "Perf Product {$i}",
                 'selling_price' => 1.00,
-                'unit' => 'unit',
                 'minimum_stock_level' => 10,
                 'is_available' => true,
             ]);

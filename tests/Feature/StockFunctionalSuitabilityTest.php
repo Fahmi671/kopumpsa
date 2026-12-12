@@ -11,7 +11,7 @@ use Database\Seeders\StockInventorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Functional Suitability (Functional Correctness): TC-01 to TC-10 of section 5.1.1. */
+/** Functional Suitability (Functional Correctness): TC-01 to TC-09 of section 5.1.1. */
 class StockFunctionalSuitabilityTest extends TestCase
 {
     use RefreshDatabase;
@@ -157,23 +157,6 @@ class StockFunctionalSuitabilityTest extends TestCase
 
         $this->assertSame(3, $batch->fresh()->quantity);
         $this->assertSame(20, $stockIn->fresh()->quantity);
-    }
-
-    public function test_tc10_add_a_new_product(): void
-    {
-        $categoryId = Product::first()->category_id;
-
-        $this->postJson('/inventory', [
-            'product_name' => 'Test Product',
-            'category_id' => $categoryId,
-            'quantity' => 20,
-            'unit' => 'unit',
-            'minimum_stock_level' => 5,
-        ])->assertOk();
-
-        $item = $this->product('Test Product');
-        $this->assertSame(20, $item['qty']);
-        $this->assertSame('In Stock', $item['status']);
     }
 
     /** Quality metric 3: quantity = total Stock In - total Stock Out, and never below 0. */

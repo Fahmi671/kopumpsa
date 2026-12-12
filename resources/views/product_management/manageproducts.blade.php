@@ -202,7 +202,6 @@
                                         data-code="{{ $product->product_code }}"
                                         data-category="{{ $product->category_id }}"
                                         data-price="{{ $product->selling_price }}"
-                                        data-unit="{{ $product->unit }}"
                                         data-description="{{ $product->description }}"
                                         data-available="{{ $product->is_available ? 1 : 0 }}"
                                         data-minimum="{{ $product->minimum_stock_level }}"
@@ -278,7 +277,6 @@ document.addEventListener("DOMContentLoaded", () => {
             'label' => $category->category_name
         ])->values()
     );
-    const units = @json(\App\Models\Product::UNITS);
 
 
     /*
@@ -333,13 +331,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     "number",
                     true,
                     'min="0" step="0.01"'
-                )}
-
-                ${UI.selectField(
-                    "Unit",
-                    "unit",
-                    units.map(unit => ({ value: unit, label: unit })),
-                    units[0]
                 )}
 
                 ${UI.field(
@@ -559,9 +550,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     price:
                         button.dataset.price,
 
-                    unit:
-                        button.dataset.unit,
-
                     description:
                         button.dataset.description,
 
@@ -615,13 +603,6 @@ document.addEventListener("DOMContentLoaded", () => {
                             "number",
                             true,
                             'min="0" step="0.01"'
-                        )}
-
-                        ${UI.selectField(
-                            "Unit",
-                            "unit",
-                            units.map(unit => ({ value: unit, label: unit })),
-                            product.unit
                         )}
 
                         ${UI.field(

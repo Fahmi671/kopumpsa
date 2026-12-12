@@ -94,13 +94,13 @@ class StockUsabilityTest extends TestCase
 
     public function test_product_form_messages_are_shown_for_each_field(): void
     {
-        $this->postJson('/inventory', [])->assertStatus(422)->assertJson([
+        $product = Product::first();
+
+        $this->putJson('/inventory/'.$product->product_id, [])->assertStatus(422)->assertJson([
             'errors' => [
                 'product_name' => ['Please enter the product name.'],
                 'category_id' => ['Please select a category.'],
-                'unit' => ['Please select a unit.'],
                 'minimum_stock_level' => ['Please enter the minimum stock level.'],
-                'quantity' => ['Please enter the quantity.'],
             ],
         ]);
     }

@@ -12,19 +12,32 @@ use Illuminate\View\View;
 class SupplierController extends Controller
 {
     // Display suppliers and available products
-    public function index(): View
+    public function index(Request $request): View
     {
+        $canManageSuppliers = $request->user()->role === 'admin';
+
         $suppliers = Supplier::with('products')
             ->orderBy('supplier_name')
             ->get()
-            ->map(fn ($supplier) => $this->formatSupplier($supplier));
+            ->map(function (Supplier $supplier) use ($canManageSuppliers) {
+                $data = $this->formatSupplier($supplier);
 
-        $products = Product::orderBy('product_name')
-            ->get(['product_id', 'product_name']);
+                // Staff receive only the columns already visible in the supplier list.
+                if (! $canManageSuppliers) {
+                    unset($data['email'], $data['address'], $data['product_ids']);
+                }
+
+                return $data;
+            });
+
+        $products = $canManageSuppliers
+            ? Product::orderBy('product_name')->get(['product_id', 'product_name'])
+            : collect();
 
         return view('supplier_management.managesuppliers', [
             'suppliers' => $suppliers,
             'products' => $products,
+            'canManageSuppliers' => $canManageSuppliers,
         ]);
     }
 

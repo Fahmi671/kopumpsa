@@ -20,10 +20,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/products', [ProductController::class, 'store'])->name('products.store');
     Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
     Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
-    Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
-    Route::resource('expiry-records', ExpiryRecordController::class)
-        ->except('show')
-        ->names('expiry');
+    Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index')->middleware(PreventBackHistory::class);
+    Route::get('/expiry-records', [ExpiryRecordController::class, 'index'])->name('expiry.index');
+    Route::post('/expiry-records', [ExpiryRecordController::class, 'store'])->name('expiry.store');
+    Route::put('/expiry-records/{expiry_record}', [ExpiryRecordController::class, 'update'])->name('expiry.update');
+    Route::delete('/expiry-records/{expiry_record}', [ExpiryRecordController::class, 'destroy'])->name('expiry.destroy');
     Route::get('/inventory-reports', [InventoryReportController::class, 'index'])
         ->name('reports.index');
 
@@ -40,7 +41,6 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(PreventBackHistory::class)->group(function () {
         Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
-        Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
         Route::put('/inventory/{product}', [InventoryController::class, 'update'])->name('inventory.update');
         Route::delete('/inventory/{product}', [InventoryController::class, 'destroy'])->name('inventory.destroy');
 

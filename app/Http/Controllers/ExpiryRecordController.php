@@ -35,16 +35,9 @@ class ExpiryRecordController extends Controller
         return view('expiry_inventory_reporting.manageexpiryrecords', [
             'records' => $records,
             'categories' => Category::orderBy('category_name')->get(),
+            'products' => Product::orderBy('product_name')->get(['product_id', 'product_name']),
             'stats' => ExpiryRecord::statusCounts(),
             'filters' => $request->only(['search', 'category_id', 'status']),
-        ]);
-    }
-
-    public function create()
-    {
-        return view('expiry_inventory_reporting.expiry_form', [
-            'record' => new ExpiryRecord(),
-            'products' => Product::orderBy('product_name')->get(),
         ]);
     }
 
@@ -55,15 +48,11 @@ class ExpiryRecordController extends Controller
         DB::transaction(fn () => ExpiryRecord::create($data));
         ExpiryRecord::bumpReportCacheVersion();
 
-        return redirect()->route('expiry.index')->with('status', 'Expiry record added.');
-    }
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Expiry record added.'], 201);
+        }
 
-    public function edit(ExpiryRecord $expiry_record)
-    {
-        return view('expiry_inventory_reporting.expiry_form', [
-            'record' => $expiry_record,
-            'products' => Product::orderBy('product_name')->get(),
-        ]);
+        return redirect()->route('expiry.index')->with('status', 'Expiry record added.');
     }
 
     public function update(Request $request, ExpiryRecord $expiry_record)
@@ -73,13 +62,21 @@ class ExpiryRecordController extends Controller
         DB::transaction(fn () => $expiry_record->update($data));
         ExpiryRecord::bumpReportCacheVersion();
 
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Expiry record updated.']);
+        }
+
         return redirect()->route('expiry.index')->with('status', 'Expiry record updated.');
     }
 
-    public function destroy(ExpiryRecord $expiry_record)
+    public function destroy(Request $request, ExpiryRecord $expiry_record)
     {
         DB::transaction(fn () => $expiry_record->delete());
         ExpiryRecord::bumpReportCacheVersion();
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Expiry record deleted.']);
+        }
 
         return redirect()->route('expiry.index')->with('status', 'Expiry record deleted.');
     }

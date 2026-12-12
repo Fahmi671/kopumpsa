@@ -104,46 +104,11 @@ class StockService
         });
     }
 
-    /** Add a product with one batch. The opening quantity is saved as a Stock In record. */
-    public function createProduct(User $user, array $data): Product
-    {
-        return DB::transaction(function () use ($user, $data) {
-            $product = Product::create([
-                'category_id' => $data['category_id'],
-                'product_code' => $this->nextProductCode(),
-                'product_name' => $data['product_name'],
-                'selling_price' => 0,
-                'unit' => $data['unit'],
-                'minimum_stock_level' => $data['minimum_stock_level'],
-                'is_available' => true,
-            ]);
-
-            $batch = $product->expiryRecords()->create([
-                'batch_number' => 'B001',
-                'quantity' => 0,
-                'expiry_date' => now()->addDays(30)->toDateString(),
-            ]);
-
-            if ((int) $data['quantity'] > 0) {
-                $this->record($user, [
-                    'expiry_id' => $batch->expiry_id,
-                    'movement_type' => 'Stock In',
-                    'quantity' => (int) $data['quantity'],
-                    'movement_date' => now()->toDateString(),
-                    'note' => 'Opening stock',
-                ]);
-            }
-
-            return $product;
-        });
-    }
-
     public function updateProduct(Product $product, array $data): Product
     {
         $product->update([
             'category_id' => $data['category_id'],
             'product_name' => $data['product_name'],
-            'unit' => $data['unit'],
             'minimum_stock_level' => $data['minimum_stock_level'],
         ]);
 
@@ -194,15 +159,4 @@ class StockService
         ]);
     }
 
-    private function nextProductCode(): string
-    {
-        $number = (int) Product::max('product_id') + 1;
-
-        do {
-            $code = 'FKP'.str_pad((string) $number, 3, '0', STR_PAD_LEFT);
-            $number++;
-        } while (Product::where('product_code', $code)->exists());
-
-        return $code;
-    }
 }
