@@ -47,5 +47,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/stock-movements', [StockMovementController::class, 'index'])->name('movements.index');
         Route::post('/stock-movements', [StockMovementController::class, 'store'])->name('movements.store');
         Route::put('/stock-movements/{movement}', [StockMovementController::class, 'update'])->name('movements.update');
+        Route::delete('/stock-movements/{movement}', [StockMovementController::class, 'destroy'])->name('movements.destroy');
     });
 });

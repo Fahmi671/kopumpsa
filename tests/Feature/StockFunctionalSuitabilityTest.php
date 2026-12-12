@@ -159,6 +159,91 @@ class StockFunctionalSuitabilityTest extends TestCase
         $this->assertSame(20, $stockIn->fresh()->quantity);
     }
 
+    public function test_stock_in_with_a_new_batch_creates_the_batch_for_expiry_monitoring(): void
+    {
+        $product = Product::where('product_name', 'Gardenia O.C White')->first();
+        $before = $this->product('Gardenia O.C White')['qty'];
+
+        $this->postJson('/stock-movements', [
+            'product_id' => $product->product_id,
+            'batch_number' => 'GDN-NEW',
+            'expiry_date' => now()->addDays(5)->toDateString(),
+            'movement_type' => 'Stock In',
+            'quantity' => 6,
+            'movement_date' => now()->toDateString(),
+        ])->assertOk();
+
+        $batch = ExpiryRecord::where('product_id', $product->product_id)->where('batch_number', 'GDN-NEW')->first();
+        $this->assertNotNull($batch);
+        $this->assertSame(6, $batch->quantity);
+        $this->assertSame($before + 6, $this->product('Gardenia O.C White')['qty']);
+        $this->get('/expiry-records')->assertOk()->assertSee('GDN-NEW');
+    }
+
+    public function test_stock_in_with_an_existing_batch_adds_to_that_batch(): void
+    {
+        $batch = $this->batchOf('Gardenia O.C White');
+        $before = $batch->quantity;
+
+        $this->postJson('/stock-movements', [
+            'product_id' => $batch->product_id,
+            'batch_number' => $batch->batch_number,
+            'expiry_date' => $batch->expiry_date->toDateString(),
+            'movement_type' => 'Stock In',
+            'quantity' => 4,
+            'movement_date' => now()->toDateString(),
+        ])->assertOk();
+
+        $this->assertSame($before + 4, $batch->fresh()->quantity);
+    }
+
+    public function test_stock_in_with_an_existing_batch_and_another_expiry_date_is_rejected(): void
+    {
+        $batch = $this->batchOf('Gardenia O.C White');
+        $before = $batch->quantity;
+
+        $this->postJson('/stock-movements', [
+            'product_id' => $batch->product_id,
+            'batch_number' => $batch->batch_number,
+            'expiry_date' => $batch->expiry_date->copy()->addDays(10)->toDateString(),
+            'movement_type' => 'Stock In',
+            'quantity' => 4,
+            'movement_date' => now()->toDateString(),
+        ])->assertStatus(422)->assertJsonStructure(['errors' => ['expiry_date']]);
+
+        $this->assertSame($before, $batch->fresh()->quantity);
+    }
+
+    public function test_delete_a_wrong_movement_removes_its_effect_and_keeps_the_audit(): void
+    {
+        $batch = $this->batchOf('Gardenia O.C White');
+        $before = $batch->fresh()->quantity;
+        $this->move($batch, 'Stock Out', 2)->assertOk();
+        $movement = StockMovement::where('expiry_id', $batch->expiry_id)->orderByDesc('movement_id')->first();
+
+        $this->deleteJson('/stock-movements/'.$movement->movement_id)->assertOk()->assertJsonPath('message', 'Stock movement deleted');
+
+        $this->assertNull(StockMovement::find($movement->movement_id));
+        $this->assertSame($before, $batch->fresh()->quantity);
+        $audit = StockMovementAudit::where('action', 'deleted')->latest('audit_id')->first();
+        $this->assertSame(2, $audit->old_values['quantity']);
+    }
+
+    public function test_delete_that_makes_stock_negative_is_rejected(): void
+    {
+        $batch = $this->batchOf('Strawberry Roll');
+        $this->move($batch, 'Stock In', 20)->assertOk();
+        $this->move($batch, 'Stock Out', 17)->assertOk();
+        $stockIn = StockMovement::where('expiry_id', $batch->expiry_id)->where('movement_type', 'Stock In')->first();
+
+        $this->deleteJson('/stock-movements/'.$stockIn->movement_id)
+            ->assertStatus(422)
+            ->assertJsonPath('errors.quantity.0', 'This change would make the stock of Strawberry Roll negative');
+
+        $this->assertNotNull($stockIn->fresh());
+        $this->assertSame(3, $batch->fresh()->quantity);
+    }
+
     /** Quality metric 3: quantity = total Stock In - total Stock Out, and never below 0. */
     public function test_every_quantity_equals_stock_in_minus_stock_out_and_is_never_negative(): void
     {

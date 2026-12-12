@@ -23,7 +23,9 @@ class StockService
     public function record(User $user, array $data): StockMovement
     {
         return DB::transaction(function () use ($user, $data) {
-            $batch = ExpiryRecord::with('product')->lockForUpdate()->findOrFail($data['expiry_id']);
+            $batch = isset($data['expiry_id'])
+                ? ExpiryRecord::with('product')->lockForUpdate()->findOrFail($data['expiry_id'])
+                : $this->batchForStockIn($data);
 
             $final = $batch->quantity + $this->effect($data['movement_type'], (int) $data['quantity']);
 
@@ -45,9 +47,40 @@ class StockService
             ]);
 
             $this->audit($movement, $user, 'recorded', null, $this->snapshot($movement));
+            ExpiryRecord::bumpReportCacheVersion();
 
             return $movement;
         });
+    }
+
+    /**
+     * Stock In with a batch number: the batch is created when it is new, so that it also
+     * appears in Expiry Date Monitoring. An existing batch must keep its expiry date.
+     */
+    private function batchForStockIn(array $data): ExpiryRecord
+    {
+        $batch = ExpiryRecord::with('product')
+            ->where('product_id', $data['product_id'])
+            ->where('batch_number', $data['batch_number'])
+            ->lockForUpdate()
+            ->first();
+
+        if (! $batch) {
+            $batch = ExpiryRecord::create([
+                'product_id' => $data['product_id'],
+                'batch_number' => $data['batch_number'],
+                'quantity' => 0,
+                'expiry_date' => $data['expiry_date'],
+            ])->load('product');
+
+            return $batch;
+        }
+
+        if ($batch->expiry_date->format('Y-m-d') !== date('Y-m-d', strtotime($data['expiry_date']))) {
+            throw StockException::batchHasOtherExpiry($batch->batch_number, $batch->expiry_date->format('d/m/Y'));
+        }
+
+        return $batch;
     }
 
     /** Edit a movement: the old effect is removed and the new effect is added. */
@@ -99,8 +132,32 @@ class StockService
             ]);
 
             $this->audit($movement, $user, 'edited', $before, $this->snapshot($movement->fresh()));
+            ExpiryRecord::bumpReportCacheVersion();
 
             return $movement;
+        });
+    }
+
+    /** Delete a movement: its effect is removed from the batch, and the audit trail keeps the old values. */
+    public function delete(User $user, StockMovement $movement): void
+    {
+        DB::transaction(function () use ($user, $movement) {
+            $movement = StockMovement::lockForUpdate()->findOrFail($movement->getKey());
+            $batch = ExpiryRecord::with('product')->lockForUpdate()->findOrFail($movement->expiry_id);
+
+            $final = $batch->quantity - $this->effect($movement->movement_type, (int) $movement->quantity);
+
+            if ($final < 0) {
+                throw StockException::wouldBeNegative($batch->product->product_name);
+            }
+
+            $batch->quantity = $final;
+            $batch->save();
+            $this->assertNotNegative($batch);
+
+            $this->audit($movement, $user, 'deleted', $this->snapshot($movement), []);
+            $movement->delete();
+            ExpiryRecord::bumpReportCacheVersion();
         });
     }
 

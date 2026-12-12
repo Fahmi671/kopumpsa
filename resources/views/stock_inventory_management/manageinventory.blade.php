@@ -15,8 +15,6 @@
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   let products = @json($products);
-  const CATEGORIES = @json($categories);
-  const urls = { item: id => `{{ url('/inventory') }}/${id}` };
 
   const drawStats = () => {
     const total = products.length;
@@ -32,42 +30,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const category = $("#filterProductCategory").value;
     const status = $("#filterProductStatus").value;
     const rows = products.filter(i => i.name.toLowerCase().includes(query) && (!category || i.category === category) && (!status || i.status === status));
-    $("#productsTable").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Stock Level</th><th>Min. Level</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(i => {
+    $("#productsTable").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Stock Level</th><th>Min. Level</th><th>Status</th></tr></thead><tbody>${rows.map(i => {
       const percent = Math.max(0, Math.min(100, i.qty / Math.max(i.min * 2, 1) * 100));
       const meterClass = i.status === "Out of Stock" ? "meter-zero" : i.status === "Low Stock" ? "meter-low" : "";
-      return `<tr><td><strong>${UI.escapeHtml(i.name)}</strong></td><td>${UI.escapeHtml(i.category)}</td><td>${i.qty}<div class="meter ${meterClass}"><span style="width:${percent}%"></span></div></td><td>${i.min}</td><td>${UI.statusPill(i.status)}</td><td><div class="actions"><button class="button button-secondary button-small" data-edit="${i.id}">Edit</button><button class="button button-danger button-small" data-delete="${i.id}">Delete</button></div></td></tr>`;
-    }).join("") || '<tr><td colspan="6" class="empty">No products found.</td></tr>'}</tbody></table></div>`;
+      return `<tr><td><strong>${UI.escapeHtml(i.name)}</strong></td><td>${UI.escapeHtml(i.category)}</td><td>${i.qty} ${UI.escapeHtml(i.unit)}<div class="meter ${meterClass}"><span style="width:${percent}%"></span></div></td><td>${i.min} ${UI.escapeHtml(i.unit)}</td><td>${UI.statusPill(i.status)}</td></tr>`;
+    }).join("") || '<tr><td colspan="5" class="empty">No products found.</td></tr>'}</tbody></table></div>`;
   };
-
-  function openForm(item) {
-    const quantityField = `<div class="field"><label>Quantity</label><input value="${item.qty}" disabled><div class="helper">Change the quantity in Stock Movements.</div></div>`;
-    const body = `<div class="form-grid">${UI.field("Product Name","product_name",item.name)}${UI.selectField("Category","category_id",CATEGORIES.map(x=>({value:x.category_id,label:x.category_name})),item.category_id)}${quantityField}${UI.field("Minimum Stock Level","minimum_stock_level",item.min,"number",true,'min="0" step="1"')}</div>`;
-    StockApp.openForm("Edit Product", body, "Update Product", async values => {
-      const result = await StockApp.request("PUT", urls.item(item.id), values);
-      if (result.ok) { products = result.data.products; drawTable(); }
-      return result;
-    });
-  }
-
-  function confirmDelete(item) {
-    const wrapper = UI.showModal("Confirm Deletion", `<p>Are you sure you want to delete <strong>${UI.escapeHtml(item.name)}</strong>? This action cannot be undone.</p>`, "Delete", () => {
-      StockApp.request("DELETE", urls.item(item.id)).then(result => {
-        if (result.ok) { products = result.data.products; drawTable(); wrapper.remove(); UI.showToast(result.data.message); }
-        else UI.showToast(result.data.message || "The product could not be deleted.");
-      });
-      return false;
-    });
-    wrapper.querySelector(".button-primary")?.classList.replace("button-primary", "button-danger");
-  }
 
   $("#searchStock").addEventListener("input", drawTable);
   $("#filterProductCategory").addEventListener("change", drawTable);
   $("#filterProductStatus").addEventListener("change", drawTable);
-  $("#productsTable").addEventListener("click", event => {
-    const edit = event.target.closest("[data-edit]"), del = event.target.closest("[data-delete]");
-    if (edit) openForm(products.find(i => i.id === Number(edit.dataset.edit)));
-    if (del) confirmDelete(products.find(i => i.id === Number(del.dataset.delete)));
-  });
   drawTable();
 });
 </script>

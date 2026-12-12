@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\StockException;
 use App\Http\Requests\StockMovementRequest;
 use App\Models\ExpiryRecord;
+use App\Models\Product;
 use App\Models\StockMovement;
 use App\Services\StockService;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +21,7 @@ class StockMovementController extends Controller
         return view('stock_inventory_management.stockmovements', [
             'movements' => $this->movements(),
             'batches' => $this->batches(),
+            'products' => $this->products(),
         ]);
     }
 
@@ -45,11 +47,22 @@ class StockMovementController extends Controller
         return $this->done('Stock movement updated');
     }
 
+    public function destroy(\Illuminate\Http\Request $request, StockMovement $movement): JsonResponse
+    {
+        try {
+            $this->stock->delete($request->user(), $movement);
+        } catch (StockException $exception) {
+            return $this->rejected($exception);
+        }
+
+        return $this->done('Stock movement deleted');
+    }
+
     private function rejected(StockException $exception): JsonResponse
     {
         return response()->json([
             'message' => $exception->getMessage(),
-            'errors' => ['quantity' => [$exception->getMessage()]],
+            'errors' => [$exception->field => [$exception->getMessage()]],
         ], 422);
     }
 
@@ -59,7 +72,16 @@ class StockMovementController extends Controller
             'message' => $message,
             'movements' => $this->movements(),
             'batches' => $this->batches(),
+            'products' => $this->products(),
         ]);
+    }
+
+    private function products()
+    {
+        return Product::orderBy('product_name')
+            ->get(['product_id', 'product_name'])
+            ->map(fn (Product $product) => ['product_id' => $product->product_id, 'name' => $product->product_name])
+            ->values();
     }
 
     private function movements()
