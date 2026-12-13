@@ -49,7 +49,7 @@ a.pager-button:hover { background: #EFF8F7; }
     <div class="card stat-card">
         <div>
             <div class="stat-number">
-                {{ $products->total() }}
+                {{ \App\Models\Product::count() }}
             </div>
 
             <div class="stat-label">
@@ -103,21 +103,30 @@ a.pager-button:hover { background: #EFF8F7; }
 {{-- Products Table --}}
 <section class="card panel">
 
-    <div class="toolbar">
+    <form method="GET" action="{{ route('products.index') }}" class="toolbar">
 
         <div class="search">
             <input
-                id="searchProducts"
                 type="text"
+                name="search"
+                value="{{ request('search') }}"
                 placeholder="Search product name..."
             >
         </div>
 
 
-        <select id="filterProductStatus">
+        <select name="category_id" onchange="this.form.submit()">
+            <option value="">All categories</option>
+            @foreach($categories as $category)
+                <option value="{{ $category->category_id }}" @selected(request('category_id') == $category->category_id)>{{ $category->category_name }}</option>
+            @endforeach
+        </select>
+
+
+        <select name="status" onchange="this.form.submit()">
             <option value="">All status</option>
-            <option value="1">Available</option>
-            <option value="0">Unavailable</option>
+            <option value="1" @selected(request('status') === '1')>Available</option>
+            <option value="0" @selected(request('status') === '0')>Unavailable</option>
         </select>
 
 
@@ -129,7 +138,7 @@ a.pager-button:hover { background: #EFF8F7; }
             ＋ New Product
         </button>
 
-    </div>
+    </form>
 
 
     <div id="productsTable">
@@ -484,80 +493,6 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
     });
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Search and Filter
-    |--------------------------------------------------------------------------
-    */
-
-    const searchInput =
-        document.getElementById('searchProducts');
-
-    const statusFilter =
-        document.getElementById('filterProductStatus');
-
-
-    function filterProducts() {
-
-        const search =
-            searchInput.value.toLowerCase();
-
-        const status =
-            statusFilter.value;
-
-
-        document
-            .querySelectorAll('tbody tr')
-            .forEach(row => {
-
-                if (!row.querySelector('td')) {
-                    return;
-                }
-
-
-                const productName =
-                    row.querySelector('td strong')
-                        ?.textContent
-                        .toLowerCase() || "";
-
-
-                const available =
-                    row.querySelector('.pill-green')
-                        ? "1"
-                        : "0";
-
-
-                const matchesSearch =
-                    productName.includes(search);
-
-
-                const matchesStatus =
-                    !status ||
-                    available === status;
-
-
-                row.style.display =
-                    matchesSearch && matchesStatus
-                        ? ""
-                        : "none";
-
-            });
-
-    }
-
-
-    searchInput.addEventListener(
-        'input',
-        filterProducts
-    );
-
-
-    statusFilter.addEventListener(
-        'change',
-        filterProducts
-    );
 
 
     /*

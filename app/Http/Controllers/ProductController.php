@@ -8,11 +8,16 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        // Filtered in the query, so the filters cover every page and not only the ten shown.
         $products = Product::with('category')
+            ->when($request->query('search'), fn ($q, $search) => $q->where('product_name', 'like', "%{$search}%"))
+            ->when($request->query('category_id'), fn ($q, $id) => $q->where('category_id', $id))
+            ->when($request->filled('status'), fn ($q) => $q->where('is_available', $request->query('status')))
             ->latest('product_id')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         $categories = Category::orderBy('category_name')->get();
 

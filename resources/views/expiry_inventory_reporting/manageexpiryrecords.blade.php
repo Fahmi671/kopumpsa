@@ -20,19 +20,18 @@
 
   <form method="GET" action="{{ route('expiry.index') }}" class="toolbar">
     <div class="search"><input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search product name or batch number..."></div>
-    <select name="category_id">
+    <select name="category_id" onchange="this.form.submit()">
       <option value="">All categories</option>
       @foreach ($categories as $category)
         <option value="{{ $category->category_id }}" @selected(($filters['category_id'] ?? null) == $category->category_id)>{{ $category->category_name }}</option>
       @endforeach
     </select>
-    <select name="status">
+    <select name="status" onchange="this.form.submit()">
       <option value="">All status</option>
       @foreach (['Normal', 'Expiring Soon', 'Expired'] as $status)
         <option value="{{ $status }}" @selected(($filters['status'] ?? null) === $status)>{{ $status }}</option>
       @endforeach
     </select>
-    <button class="button button-secondary" type="submit">Filter</button>
     <button class="button button-primary" type="button" id="addExpiryRecord">＋ Add Expiry Record</button>
   </form>
 
