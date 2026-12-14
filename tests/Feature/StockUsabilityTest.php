@@ -76,13 +76,14 @@ class StockUsabilityTest extends TestCase
         $this->save(1)->assertOk()->assertJsonPath('message', 'Stock movement recorded');
     }
 
-    public function test_tc06_to_tc08_delete_removes_the_product(): void
+    /** TC-06 and TC-07 (Confirm Deletion and Cancel) are browser steps. TC-08 is the server side after the staff confirms. */
+    public function test_tc08_delete_removes_the_stock_movement_after_confirmation(): void
     {
-        $eggs = Product::where('product_name', 'Strawberry Roll')->first();
+        $movement = StockMovement::where('movement_type', 'Stock Out')->first();
 
-        $this->deleteJson('/inventory/'.$eggs->product_id)->assertOk()->assertJsonPath('message', 'Record deleted');
+        $this->deleteJson('/stock-movements/'.$movement->movement_id)->assertOk()->assertJsonPath('message', 'Stock movement deleted');
 
-        $this->assertNull(Product::find($eggs->product_id));
+        $this->assertNull(StockMovement::find($movement->movement_id));
     }
 
     public function test_stock_in_without_batch_number_shows_message(): void

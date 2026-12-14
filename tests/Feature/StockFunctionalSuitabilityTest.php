@@ -176,7 +176,7 @@ class StockFunctionalSuitabilityTest extends TestCase
         $this->assertSame(20, $stockIn->fresh()->quantity);
     }
 
-    public function test_stock_in_with_a_new_batch_adds_stock_but_no_expiry_record(): void
+    public function test_tc10_stock_in_with_a_new_batch_number_adds_stock_and_shows_in_expiry_page(): void
     {
         $batch = ['batch_number' => 'GDN-NEW'] + $this->batchOf('Gardenia O.C White');
         $before = $this->product('Gardenia O.C White')['qty'];
@@ -199,7 +199,7 @@ class StockFunctionalSuitabilityTest extends TestCase
         $this->assertSame($before + 4, $this->quantity($batch));
     }
 
-    public function test_delete_a_wrong_movement_removes_its_effect_and_keeps_the_audit(): void
+    public function test_tc11_delete_a_wrong_movement_removes_its_effect_and_keeps_the_audit(): void
     {
         $batch = $this->batchOf('Gardenia O.C White');
         $before = $this->quantity($batch);
@@ -214,7 +214,7 @@ class StockFunctionalSuitabilityTest extends TestCase
         $this->assertSame(2, $audit->old_values['quantity']);
     }
 
-    public function test_delete_that_makes_stock_negative_is_rejected(): void
+    public function test_tc12_delete_that_makes_stock_negative_is_rejected(): void
     {
         $batch = $this->batchOf('Strawberry Roll');
         $this->move($batch, 'Stock In', 20)->assertOk();
