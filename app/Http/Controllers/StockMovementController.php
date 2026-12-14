@@ -106,11 +106,12 @@ class StockMovementController extends Controller
         return StockMovement::batches()
             ->with('product')
             ->get()
+            ->filter(fn (StockMovement $batch) => (int) $batch->quantity > 0)
             ->sortBy(fn (StockMovement $batch) => [$batch->product->product_name, $batch->batch_number])
             ->map(fn (StockMovement $batch) => [
                 'product_id' => $batch->product_id,
                 'batch_number' => $batch->batch_number,
-                'label' => $batch->product->product_name.' – '.$batch->batch_number,
+                'label' => $batch->product->product_name.' – '.$batch->batch_number.' ('.(int) $batch->quantity.')',
                 'product' => $batch->product->product_name,
             ])
             ->values();

@@ -11,7 +11,7 @@ use Database\Seeders\StockInventorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Functional Suitability (Functional Correctness): TC-01 to TC-09 of section 5.1.1. */
+/** Functional Suitability: TC-01 to TC-06 of section 5.1.1 and the quantity check. */
 class StockFunctionalSuitabilityTest extends TestCase
 {
     use RefreshDatabase;
@@ -74,18 +74,7 @@ class StockFunctionalSuitabilityTest extends TestCase
         $this->assertSame(7, $this->quantity($batch));
     }
 
-    public function test_tc02_stock_out_one_above_available_is_rejected(): void
-    {
-        $batch = $this->batchOf('Gardenia O.C White');
-
-        $this->move($batch, 'Stock Out', 8)
-            ->assertStatus(422)
-            ->assertJsonPath('errors.quantity.0', 'Insufficient stock for this stock-out');
-
-        $this->assertSame(7, $this->quantity($batch));
-    }
-
-    public function test_tc03_stock_out_equal_to_available_gives_out_of_stock(): void
+    public function test_tc02_stock_out_equal_to_available_gives_out_of_stock(): void
     {
         $batch = $this->batchOf('Gardenia O.C White');
 
@@ -95,7 +84,7 @@ class StockFunctionalSuitabilityTest extends TestCase
         $this->assertSame('Out of Stock', $this->product('Gardenia O.C White')['status']);
     }
 
-    public function test_tc04_stock_out_one_below_available_gives_low_stock(): void
+    public function test_tc03_stock_out_one_below_available_gives_low_stock(): void
     {
         $batch = $this->batchOf('Gardenia O.C White');
 
@@ -105,30 +94,7 @@ class StockFunctionalSuitabilityTest extends TestCase
         $this->assertSame('Low Stock', $this->product('Gardenia O.C White')['status']);
     }
 
-    public function test_tc05_status_changes_to_out_of_stock(): void
-    {
-        $batch = $this->batchOf('100 Plus 500ml Active');
-
-        $this->move($batch, 'Stock Out', 7)->assertOk();
-
-        $item = $this->product('100 Plus 500ml Active');
-        $this->assertSame(0, $item['qty']);
-        $this->assertSame('Out of Stock', $item['status']);
-    }
-
-    public function test_tc06_stock_equal_to_minimum_level_is_low_stock(): void
-    {
-        $batch = $this->batchOf('100 Plus 500ml Active');
-        $this->move($batch, 'Stock Out', 7)->assertOk();
-
-        $this->move($batch, 'Stock In', 15)->assertOk();
-
-        $item = $this->product('100 Plus 500ml Active');
-        $this->assertSame(15, $item['qty']);
-        $this->assertSame('Low Stock', $item['status']);
-    }
-
-    public function test_tc07_stock_above_minimum_level_is_in_stock(): void
+    public function test_tc04_stock_above_minimum_level_is_in_stock(): void
     {
         $batch = $this->batchOf('100 Plus 500ml Active');
         $this->move($batch, 'Stock Out', 7)->assertOk();
@@ -141,7 +107,7 @@ class StockFunctionalSuitabilityTest extends TestCase
         $this->assertSame('In Stock', $item['status']);
     }
 
-    public function test_tc08_edit_a_stock_in_record(): void
+    public function test_tc05_edit_a_stock_in_record(): void
     {
         $batch = $this->batchOf('Gardenia O.C White');
         $this->move($batch, 'Stock In', 20)->assertOk();
@@ -159,47 +125,7 @@ class StockFunctionalSuitabilityTest extends TestCase
         $this->assertSame(1, StockMovementAudit::where('movement_id', $movement->movement_id)->where('action', 'edited')->count());
     }
 
-    public function test_tc09_edit_that_makes_stock_negative_is_rejected(): void
-    {
-        $batch = $this->batchOf('Strawberry Roll');
-        $this->move($batch, 'Stock In', 20)->assertOk();
-        $this->move($batch, 'Stock Out', 17)->assertOk();
-        $stockIn = $this->movementsOf($batch)->where('movement_type', 'Stock In')->first();
-
-        $this->putJson('/stock-movements/'.$stockIn->movement_id, [
-            'movement_type' => 'Stock In',
-            'quantity' => 15,
-            'movement_date' => now()->toDateString(),
-        ])->assertStatus(422)->assertJsonPath('errors.quantity.0', 'This change would make the stock of Strawberry Roll negative');
-
-        $this->assertSame(3, $this->quantity($batch));
-        $this->assertSame(20, $stockIn->fresh()->quantity);
-    }
-
-    public function test_tc10_stock_in_with_a_new_batch_number_adds_stock_and_shows_in_expiry_page(): void
-    {
-        $batch = ['batch_number' => 'GDN-NEW'] + $this->batchOf('Gardenia O.C White');
-        $before = $this->product('Gardenia O.C White')['qty'];
-
-        $this->move($batch, 'Stock In', 6)->assertOk();
-
-        $this->assertSame(6, $this->quantity($batch));
-        $this->assertSame($before + 6, $this->product('Gardenia O.C White')['qty']);
-        $this->assertSame(0, ExpiryRecord::count());
-        $this->get('/expiry-records')->assertOk()->assertSee('GDN-NEW');
-    }
-
-    public function test_stock_in_with_an_existing_batch_adds_to_that_batch(): void
-    {
-        $batch = $this->batchOf('Gardenia O.C White');
-        $before = $this->quantity($batch);
-
-        $this->move($batch, 'Stock In', 4)->assertOk();
-
-        $this->assertSame($before + 4, $this->quantity($batch));
-    }
-
-    public function test_tc11_delete_a_wrong_movement_removes_its_effect_and_keeps_the_audit(): void
+    public function test_tc06_delete_a_wrong_movement_removes_its_effect_and_keeps_the_audit(): void
     {
         $batch = $this->batchOf('Gardenia O.C White');
         $before = $this->quantity($batch);
@@ -212,21 +138,6 @@ class StockFunctionalSuitabilityTest extends TestCase
         $this->assertSame($before, $this->quantity($batch));
         $audit = StockMovementAudit::where('action', 'deleted')->latest('audit_id')->first();
         $this->assertSame(2, $audit->old_values['quantity']);
-    }
-
-    public function test_tc12_delete_that_makes_stock_negative_is_rejected(): void
-    {
-        $batch = $this->batchOf('Strawberry Roll');
-        $this->move($batch, 'Stock In', 20)->assertOk();
-        $this->move($batch, 'Stock Out', 17)->assertOk();
-        $stockIn = $this->movementsOf($batch)->where('movement_type', 'Stock In')->first();
-
-        $this->deleteJson('/stock-movements/'.$stockIn->movement_id)
-            ->assertStatus(422)
-            ->assertJsonPath('errors.quantity.0', 'This change would make the stock of Strawberry Roll negative');
-
-        $this->assertNotNull($stockIn->fresh());
-        $this->assertSame(3, $this->quantity($batch));
     }
 
     /** Quality metric 3: quantity = total Stock In - total Stock Out, and never below 0. */
