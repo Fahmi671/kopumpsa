@@ -1,66 +1,45 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# KOPUMPSA Inventory Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A web-based **Retail Store Inventory Management System** for **KOPUMPSA**, the Computing Faculty Co-op (Koperasi Fakulti Komputeran) at Universiti Malaysia Pahang Al-Sultan Abdullah (UMPSA). It centralises product, stock, supplier and expiry-date records in one place.
 
-## About Laravel
+> Group project for **Software Quality Assurance (BCS3263)**, Semester I 2026/2027.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## The problem
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+KOPUMPSA tracked its stock with separate, manually maintained records. Stock levels were hard to keep current, low-stock and out-of-stock items were slow to spot, supplier details were scattered across files, and nobody could easily see which products were close to expiry. Manual recording also invites errors, so the recorded stock and the real stock drift apart.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## The solution
 
-## Learning Laravel
+A centralised system where staff can manage products, record stock movements, keep supplier records and monitor expiry dates, with reports to support restocking decisions.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Modules
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+| Module | What it does | Team member |
+|---|---|---|
+| Product Management | Add, view, update, delete, search and filter products (name, code, category, price, description, availability, minimum stock level) | Jayasri a/p Thamilselvam |
+| Stock and Inventory Management | Record incoming and outgoing stock by batch, view current quantities, set minimum levels, flag low-stock and out-of-stock products, with summary counts | Ainul Mardhiah binti Mohd Arshad |
+| Supplier Management | Add, view, update, delete and search suppliers (contact person, phone, email, address, status) and the products each supplies | Nur Damia Safiah binti Ghazali |
+| Expiry Date Monitoring and Inventory Reporting | Manage expiry dates for stock batches, monitor expiry status, generate current-stock, low-stock and expiry reports | Mohamad Fahmi bin Mohd Razali |
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Every module supports full CRUD (create, read, update, delete), plus search and filtering.
 
-## Laravel Sponsors
+## Tech stack
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- **Framework:** Laravel
+- **Database:** MySQL
+- **Frontend:** Blade templates, CSS, JavaScript
+- **Local environment:** XAMPP
+- **Version control:** Git and GitHub
 
-### Premium Partners
+## Software quality assurance
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+Because the course is about quality, each member planned and tested their module against chosen quality attributes (ISO/IEC 25010), with test cases and recorded results.
 
-## Contributing
+| Team member | Quality attributes |
+|---|---|
+| Mohamad Fahmi bin Mohd Razali | Functional correctness, reliability, performance efficiency |
+| Jayasri a/p Thamilselvam | Functional suitability, usability, performance efficiency |
+| Ainul Mardhiah binti Mohd Arshad | Functional suitability, usability, compatibility |
+| Nur Damia Safiah binti Ghazali | Security (confidentiality), functional suitability, performance efficiency |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Each member's work covers a Software Quality Assurance Plan, quality attribute scenarios with the tactics used, implementation, test cases and results.
